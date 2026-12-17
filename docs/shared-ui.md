@@ -1,6 +1,6 @@
 # 共通UIの取り込み
 
-配色・フォント・ボタン・フォーカス表示・ヘッダーの基礎スタイルは、[oz-coden.com-ui-web](https://github.com/oz-coden/oz-coden.com-ui-web) のCSSを利用する。利用するコミットとSHA-256は `shared-ui.json`、未改変のCSSとMITライセンスは `public/vendor/ui/` に保存する。公開時には同じファイルが `dist/vendor/ui/` に含まれる。
+配色・フォント・ボタン・フォーカス表示・ヘッダーの基礎スタイルは、`public/vendor/ui/` に同梱した CSS を利用する。旧版の CSS とその MIT ライセンスを一緒に保持し、両ファイルの SHA-256 を `shared-ui.json` に記録する。公開時には同じファイルが `dist/vendor/ui/` に含まれる。
 
 `index.html` で共通CSSを読み込み、`src/style.css` でアプリ固有のレイアウトを定義する。`--surface` などの既存変数は共通の `--c-*` トークンを参照する。操作ボタンには、動的に生成するものも含めて `.ui-button` を指定する。
 
@@ -12,12 +12,14 @@
 
 通常の開発・ビルドでは同梱済みのファイルを使用する。`npm run build` はビルド前にチェックサムを検証し、共通UIへの外部通信は行わない。
 
-共通UIを更新するときは、利用したいコミットの40桁のSHAを指定する。次のコマンドだけが上流からCSSとライセンスを取得する。
+更新時も外部から取得しない。通常は同梱コピーをそのまま使用する。別のローカルコピーに差し替える場合だけ、`ui.css` と `LICENSE` の両方が入ったディレクトリを指定する。
 
 ```sh
-npm run sync:ui -- <40-character-commit-sha>
+npm run sync:ui -- ../local-ui
 npm test
 npm run build
 ```
+
+引数なしの `npm run sync:ui` は同梱ファイルを読み、ハッシュだけを再計算する。意図した変更であることを確認してから実行する。
 
 ライト・ダーク両テーマで、PC・スマートフォンの地図・検索・道順・ルート編集・立体図を確認する。`shared-ui.json` と `public/vendor/ui/` をまとめてコミットする。共通CSSは直接編集せず、Cartelyra固有の調整は `src/style.css` で行う。
