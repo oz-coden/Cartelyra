@@ -62,6 +62,7 @@ export class SceneManager {
   private cameraTweens: TWEEN.Tween<THREE.Vector3>[] = [];
   private cameraAnimations = new TWEEN.Group();
   private ground!: THREE.Mesh;
+  private visibleBounds = new THREE.Box3();
   private referenceCenter = new THREE.Vector3(0, -0.05, 0);
   private gridSize = 300;
   private gridDivisions = 60;
@@ -111,6 +112,15 @@ export class SceneManager {
     this.controls.maxDistance = 450;
     this.controls.target.copy(this.defaultTarget);
     this.controls.addEventListener("start", () => this.stopCameraMotion());
+    const offset = new THREE.Vector3();
+    this.controls.addEventListener("change", () => {
+      if (this.visibleBounds.isEmpty()) return;
+      // Translate both ends of the viewing ray. Clamping only the target tilts the camera.
+      const target = this.controls.target;
+      this.visibleBounds.clampPoint(target, offset).sub(target);
+      target.add(offset);
+      this.camera.position.add(offset);
+    });
 
     // 5. Lights
     this.ambientLight = new THREE.AmbientLight(LIGHT_THEME.ambientLight, 1.2);
@@ -177,6 +187,8 @@ export class SceneManager {
   /** Grid, shadow receiver and lighting share the bounds of the visible building scope. */
   public setSceneBounds(bounds: THREE.Box3) {
     if (bounds.isEmpty()) return;
+    this.visibleBounds.copy(bounds);
+    this.updateZoomLimit();
     const center = bounds.getCenter(new THREE.Vector3()), size = bounds.getSize(new THREE.Vector3());
     this.referenceCenter.set(center.x, bounds.min.y - 0.05, center.z);
     const extent = Math.max(size.x, size.z) * 1.4 + 20;
@@ -292,10 +304,21 @@ export class SceneManager {
     this.onWindowResize();
   }
 
+  private updateZoomLimit() {
+    if (this.visibleBounds.isEmpty()) return;
+    const size = this.visibleBounds.getSize(new THREE.Vector3());
+    const halfFov = this.camera.fov * Math.PI / 360;
+    const angle = Math.atan(Math.tan(halfFov) * Math.min(this.camera.aspect, 1));
+    this.controls.maxDistance = Math.max(this.controls.minDistance, 0.55 * size.length() / Math.sin(angle));
+    this.camera.far = Math.max(1500, 2 * this.controls.maxDistance);
+    this.camera.updateProjectionMatrix();
+  }
+
   private onWindowResize() {
     this.camera.aspect =
       Math.max(1, this.container.clientWidth) /
       Math.max(1, this.container.clientHeight);
+    this.updateZoomLimit();
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(
       Math.max(1, this.container.clientWidth),

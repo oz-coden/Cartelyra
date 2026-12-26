@@ -118,3 +118,21 @@ test('every building frames immediately at its own grid and rapid switches canno
     near(manager.camera.position,position);near(manager.controls.target,target);near(manager.gridHelper.position,grid);
   }finally{manager.setActive(false);await server.close();}
 });
+
+test('orbit panning stays inside the building and zoom limits follow its size',async()=>{
+  const {server,manager}=await setup();
+  try {
+    const center=new THREE.Vector3(1100,24,100);
+    const box=new THREE.Box3().setFromCenterAndSize(center,new THREE.Vector3(80,48,100));
+    manager.setSceneBounds(box);
+    const max=manager.controls.maxDistance;
+    manager.flyTo(center,center.clone().add(new THREE.Vector3(80,50,80)),0);
+    manager.controls.target.addScalar(5000);
+    manager.camera.position.addScalar(5000);
+    manager.controls.update();
+    assert.ok(box.containsPoint(manager.controls.target));
+    assert.ok(manager.controls.getDistance()<=max+1e-6);
+    manager.setSceneBounds(box.clone().expandByScalar(50));
+    assert.ok(manager.controls.maxDistance>max);
+  } finally {manager.setActive(false);await server.close();}
+});

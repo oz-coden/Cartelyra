@@ -85,10 +85,49 @@ test('pinch zoom obeys button zoom limits in floor and campus views',async()=>{
   const {map,point,box}=await setup();
   for(const overview of [false,true]){
     map.showOverview(overview);
+    const fit=box();
     point('pointerdown',1,100,200);point('pointerdown',2,200,200);
     point('pointermove',2,100000,200);assert.equal(box()[2],8);
-    point('pointermove',2,101,200);assert.equal(box()[2],2000);
+    point('pointermove',2,101,200);near(box(),fit);
     assert.ok(box().every(Number.isFinite));
     point('pointerup',1,100,200);point('pointerup',2,101,200);
   }
+});
+
+test('full extent locks panning and wheel, drag and button zoom recover the same drawing',async()=>{
+  const {document, map, point, box, svg, window, mapPoint}=await setup();
+  const wheel=(deltaY,ctrlKey=false)=>{
+    const e=new window.Event('wheel',{bubbles:true,cancelable:true});
+    Object.assign(e,{deltaY,clientX:190,clientY:260,ctrlKey});
+    svg.dispatchEvent(e);return e.defaultPrevented;
+  };
+  for (const overview of [false,true]) {
+    map.showOverview(overview);
+    const fit=box(),out=document.getElementById('map-zoom-out');
+    assert.equal(out.disabled,true);
+    assert.equal(wheel(12),false);
+    assert.equal(wheel(-12,true),false);
+    const drag=(x,y)=>{
+      point('pointerdown',1,180,230);point('pointermove',1,x,y);point('pointerup',1,x,y);
+    };
+    drag(10000,-10000);near(box(),fit);
+    const anchor=mapPoint(190,260);
+    assert.equal(wheel(-12),true);near(mapPoint(190,260),anchor);
+    assert.equal(out.disabled,false);
+    map.zoom(.001);
+    for (const x of [-10000,10000]) for (const y of [-10000,10000]) {
+      drag(x,y);const [a,b,w,h]=box();
+      assert.ok(a>=fit[0] && b>=fit[1] && a+w<=fit[0]+fit[2]+1e-7 && b+h<=fit[1]+fit[3]+1e-7);
+    }
+    for(let i=0;i<25;i++)out.click();
+    near(box(),fit);assert.equal(out.disabled,true);
+    assert.equal(document.getElementById('map-zoom-in').disabled,false);
+  }
+});
+
+test('maximum zoom cannot drift into the empty corner of a disjoint drawing',async()=>{
+  const {MapViewport}=await import('../.checks/ui/MapViewport.js');
+  const viewport=new MapViewport([[[0,0],[10,0],[10,10],[0,10]],[[90,90],[100,90],[100,100],[90,100]]]);
+  const [x,y]=viewport.constrain([1e6,-1e6,8,8]);
+  assert.ok((x<10 && y<10 && x+8>0 && y+8>0) || (x<100 && y<100 && x+8>90 && y+8>90));
 });

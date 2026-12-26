@@ -198,9 +198,6 @@ export class ThreeView {
         ) /
           Math.tan(angle)) *
         0.8;
-    this.scene.controls.maxDistance = Math.max(450, fit * 3);
-    this.scene.camera.far = Math.max(1500, fit * 6);
-    this.scene.camera.updateProjectionMatrix();
     this.scene.flyTo(
       center,
       center.clone().add(new THREE.Vector3(fit * 0.55, fit * 0.7, fit * 0.65)),

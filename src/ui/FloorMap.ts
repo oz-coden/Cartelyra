@@ -12,6 +12,7 @@ import type { ScreenPoint } from "./SelectionPopover";
 import type { CampusOverview } from "../data/schema";
 import { displayFloors, displayPoint, nodeInScope, soloScope } from "../data/display.js";
 import { OVERVIEW_ROAD_WIDTH, overviewPoints, overviewBuildingLabel } from "../data/overview-layout.js";
+import { MapViewport, type ViewBox } from "./MapViewport.js";
 import { bounds, worldToLocal } from "../data/geometry.js";
 import {
   buildingCatalog,
@@ -45,7 +46,10 @@ export class FloorMap {
   private result: RouteResult | null = null;
   private selected: string | null = null;
   private overviewMode = false;
-  private viewBox = [-8, -8, 141, 112];
+  private viewport = new MapViewport();
+  private viewBox: ViewBox = this.viewport.fit;
+  private zoomIn = document.getElementById("map-zoom-in") as HTMLButtonElement;
+  private zoomOut = document.getElementById("map-zoom-out") as HTMLButtonElement;
   private cancelPanZoom = () => {};
   private isGestureClick = (_event: MouseEvent) => false;
   private overlay = element("g", {
@@ -130,36 +134,45 @@ export class FloorMap {
   }
   public resetView() {
     this.cancelPanZoom();
-    const polygons = this.overviewMode
-      ? overviewPoints(this.overview)
-      : displayFloors(this.campus, this.scope).flatMap(({ building, floor }) =>
-          floor.outline?.map(p => displayPoint(building, p, !!this.scope.group)) ?? []);
-    if (polygons?.length) {
-      const b = bounds(polygons);
-      this.viewBox = [b.x - b.w / 2 - 8, b.z - b.d / 2 - 8, b.w + 16, b.d + 16];
-    } else this.viewBox = [0, 0, 100, 80];
+    this.viewport = this.overviewMode
+      ? new MapViewport([
+          ...this.overview.buildings.map(b => b.polygon),
+          ...this.overview.gates.map(g => [g.position]),
+        ], overviewPoints(this.overview))
+      : new MapViewport(displayFloors(this.campus, this.scope).map(({ building, floor }) =>
+          floor.outline?.map(p => displayPoint(building, p, !!this.scope.group)) ?? []));
+    this.viewBox = this.viewport.fit;
     this.applyViewBox();
   }
-  public zoom(factor: number) {
+
+  public zoom(factor: number, pointer?: Point2) {
     this.cancelPanZoom();
-    const [x, z, w, h] = this.viewBox,
-      newW = Math.min(2000, Math.max(8, w * factor)),
-      ratio = newW / w;
-    this.viewBox = [
-      x + (w - newW) / 2,
-      z + (h - h * ratio) / 2,
-      newW,
-      h * ratio,
-    ];
+    const [x, y, w, h] = this.viewBox;
+    const width = this.viewport.width(w * factor), ratio = width / w;
+    if (width === w) return;
+    let dx = 0, dy = 0;
+    if (pointer) {
+      const rect = this.svg.getBoundingClientRect();
+      const scale = Math.min(rect.width / w, rect.height / h);
+      if (scale > 0) {
+        dx = (pointer[0] - rect.left - rect.width / 2) / scale;
+        dy = (pointer[1] - rect.top - rect.height / 2) / scale;
+      }
+    }
+    this.viewBox = [x + (w / 2 + dx) * (1 - ratio), y + (h / 2 + dy) * (1 - ratio), width, h * ratio];
     this.applyViewBox();
   }
+
   private applyViewBox() {
+    this.viewBox = this.viewport.constrain(this.viewBox);
+    this.zoomIn.disabled = this.viewBox[2] <= this.viewport.minWidth;
+    this.zoomOut.disabled = this.viewBox[2] >= this.viewport.fit[2];
     this.svg.setAttribute("viewBox", this.viewBox.join(" "));
     this.onViewChange?.();
   }
   private setupPanZoom() {
     const pointers = new Map<number, Point2>();
-    let start: { box: number[]; points: Array<[number, Point2]> } | null = null;
+    let start: { box: ViewBox; points: Array<[number, Point2]> } | null = null;
     let dragged = false;
     this.isGestureClick = event => dragged && event.detail !== 0;
     const restart = () => {
@@ -202,7 +215,7 @@ export class FloorMap {
           x + (initialCenter[0] - rect.left - (rect.width - w * scale) / 2) / scale,
           y + (initialCenter[1] - rect.top - (rect.height - h * scale) / 2) / scale,
         ];
-        const width = Math.min(2000, Math.max(8, w * initialDistance / nextDistance)), height = h * width / w;
+        const width = this.viewport.width(w * initialDistance / nextDistance), height = h * width / w;
         const nextScale = Math.min(rect.width / width, rect.height / height);
         this.viewBox = [
           anchor[0] - (center[0] - rect.left - (rect.width - width * nextScale) / 2) / nextScale,
@@ -242,17 +255,16 @@ export class FloorMap {
     this.svg.addEventListener(
       "wheel",
       (e) => {
+        if (!e.deltaY || e.ctrlKey || e.metaKey) return;
+        const factor = e.deltaY > 0 ? 1.12 : 1 / 1.12;
+        if (this.viewport.width(this.viewBox[2] * factor) === this.viewBox[2]) return;
         e.preventDefault();
-        this.zoom(e.deltaY > 0 ? 1.12 : 1 / 1.12);
+        this.zoom(factor, [e.clientX, e.clientY]);
       },
       { passive: false },
     );
-    document
-      .getElementById("map-zoom-in")!
-      .addEventListener("click", () => this.zoom(0.8));
-    document
-      .getElementById("map-zoom-out")!
-      .addEventListener("click", () => this.zoom(1.25));
+    this.zoomIn.addEventListener("click", () => this.zoom(0.8));
+    this.zoomOut.addEventListener("click", () => this.zoom(1.25));
   }
   private label(text: string, p: Point2, className = "map-label", maxWidth?: number) {
     this.layer.append(

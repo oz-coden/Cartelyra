@@ -138,8 +138,8 @@ export class CartelyraApp {
     document
       .getElementById("btn-reset-camera")!
       .addEventListener("click", () => {
-        this.three?.reset();
-        this.map.resetView();
+        if (this.view === "3d") this.three?.reset();
+        else this.map.resetView();
       });
     for (const target of ["start", "dest"] as const)
       document
