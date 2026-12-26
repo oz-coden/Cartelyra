@@ -10,8 +10,6 @@ export class RouteRenderer {
   private markers: THREE.Group[] = [];
   private endpoints = { startId: "", goalId: "" };
   private pulseTexture: THREE.CanvasTexture | null = null;
-  private animationId: number | null = null;
-  private active = true;
 
   private currentPathNodes: NavNode[] = [];
   private getNodePosFn: ((node: NavNode) => THREE.Vector3) | null = null;
@@ -21,7 +19,6 @@ export class RouteRenderer {
     this.group = new THREE.Group();
     this.scene.add(this.group);
     this.setupPulseTexture();
-    this.startAnimation();
   }
 
   private setupPulseTexture() {
@@ -253,28 +250,13 @@ export class RouteRenderer {
     this.markers = [];
   }
 
-  private startAnimation() {
-    const loop = () => {
-      if (!this.active) return;
-      this.animationId = requestAnimationFrame(loop);
-      if (this.pulseTexture) {
-        // Move pulse along path
-        this.pulseTexture.offset.x -= 0.018;
-      }
-      this.markers.forEach((marker) => marker.rotation.y += 0.02);
-    };
-    loop();
-  }
-
-  public setActive(active: boolean) {
-    if (this.active === active) return;
-    this.active = active;
-    if (active) this.startAnimation();
-    else if (this.animationId !== null) cancelAnimationFrame(this.animationId);
+  /** The scene owns a single frame clock, shared by all visible route segments. */
+  public advance(seconds: number) {
+    if (this.pulseTexture) this.pulseTexture.offset.x -= 1.08 * seconds;
+    for (const marker of this.markers) marker.rotation.y += 1.2 * seconds;
   }
 
   public dispose() {
-    if (this.animationId) cancelAnimationFrame(this.animationId);
     this.clearRoute();
     this.pulseTexture?.dispose();
     this.scene.remove(this.group);

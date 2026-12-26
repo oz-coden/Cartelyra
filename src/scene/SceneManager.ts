@@ -32,6 +32,9 @@ export const DARK_THEME: ThemeColors = {
 /** Rendering boundary: state and picking can be tested without a GPU. */
 export interface SceneHost {
   onFrame?: (() => void) | null;
+  /** Return true while the visible scene has an animation to advance. */
+  advance?: (seconds: number) => boolean;
+  requestRender?(): void;
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
   renderer: { domElement: HTMLElement };
@@ -49,6 +52,9 @@ export interface SceneHost {
 
 export class SceneManager {
   public onFrame: (() => void) | null = null;
+  public advance?: (seconds: number) => boolean;
+  private lastFrame = 0;
+  private reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
   public scene: THREE.Scene;
   public camera: THREE.PerspectiveCamera;
   public renderer: THREE.WebGLRenderer;
@@ -114,6 +120,7 @@ export class SceneManager {
     this.controls.addEventListener("start", () => this.stopCameraMotion());
     const offset = new THREE.Vector3();
     this.controls.addEventListener("change", () => {
+      this.requestRender();
       if (this.visibleBounds.isEmpty()) return;
       // Translate both ends of the viewing ray. Clamping only the target tilts the camera.
       const target = this.controls.target;
@@ -148,12 +155,10 @@ export class SceneManager {
     // 6. Ground & Grid
     this.setupGround();
 
-    // 7. Event listeners
     new ResizeObserver(() => this.onWindowResize()).observe(container);
-
-    // 8. Start Loop
-    this.animate = this.animate.bind(this);
-    this.animationId = requestAnimationFrame(this.animate);
+    this.renderer.domElement.addEventListener("webglcontextrestored", () => this.requestRender());
+    this.reducedMotion?.addEventListener?.("change", () => this.requestRender());
+    this.requestRender();
   }
 
   private setupGround() {
@@ -188,6 +193,7 @@ export class SceneManager {
   public setSceneBounds(bounds: THREE.Box3) {
     if (bounds.isEmpty()) return;
     this.visibleBounds.copy(bounds);
+    this.requestRender();
     this.updateZoomLimit();
     const center = bounds.getCenter(new THREE.Vector3()), size = bounds.getSize(new THREE.Vector3());
     this.referenceCenter.set(center.x, bounds.min.y - 0.05, center.z);
@@ -214,6 +220,7 @@ export class SceneManager {
 
   public setDarkTheme(isDark: boolean) {
     this.isDark = isDark;
+    this.requestRender();
     const theme = isDark ? DARK_THEME : LIGHT_THEME;
 
     this.scene.background = new THREE.Color(theme.background);
@@ -254,7 +261,8 @@ export class SceneManager {
       desiredCameraPos ||
       currentPos.clone().add(targetLookAt.clone().sub(currentTarget));
 
-    if (duration <= 0) {
+    this.requestRender();
+    if (duration <= 0 || this.reducedMotion?.matches) {
       this.controls.target.copy(targetLookAt);
       this.camera.position.copy(endPos);
       this.controls.update();
@@ -294,10 +302,13 @@ export class SceneManager {
   public setActive(active: boolean) {
     if (this.active === active) return;
     this.active = active;
-    if (!active) this.stopCameraMotion();
-    if (active) this.onWindowResize();
-    if (active) this.animationId = requestAnimationFrame(this.animate);
-    else if (this.animationId !== null) cancelAnimationFrame(this.animationId);
+    if (active) {
+      this.onWindowResize();
+    } else {
+      this.stopCameraMotion();
+      if (this.animationId !== null) cancelAnimationFrame(this.animationId);
+      this.animationId = null;
+    }
   }
 
   public resize() {
@@ -315,6 +326,7 @@ export class SceneManager {
   }
 
   private onWindowResize() {
+    this.requestRender();
     this.camera.aspect =
       Math.max(1, this.container.clientWidth) /
       Math.max(1, this.container.clientHeight);
@@ -326,12 +338,23 @@ export class SceneManager {
     );
   }
 
-  private animate(time: number) {
+  /** Coalesce input, layout and scene changes. A stationary scene needs no loop. */
+  public requestRender() {
+    if (this.active && this.animationId === null)
+      this.animationId = requestAnimationFrame(this.renderFrame);
+  }
+
+  private renderFrame = (time: number) => {
+    this.animationId = null;
     if (!this.active) return;
-    this.animationId = requestAnimationFrame(this.animate);
+    const seconds = Math.min(0.1, Math.max(0, time - this.lastFrame) / 1000);
+    this.lastFrame = time;
     this.cameraAnimations.update(time);
+    // OrbitControls emits change as long as damping moves the camera.
     this.controls.update();
+    const moving = !this.reducedMotion?.matches && this.advance?.(seconds);
     this.renderer.render(this.scene, this.camera);
     this.onFrame?.();
-  }
+    if (moving || this.cameraTweens.some(tween => tween.isPlaying())) this.requestRender();
+  };
 }

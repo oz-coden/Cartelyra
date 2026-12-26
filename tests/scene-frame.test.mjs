@@ -136,3 +136,33 @@ test('orbit panning stays inside the building and zoom limits follow its size',a
     assert.ok(manager.controls.maxDistance>max);
   } finally {manager.setActive(false);await server.close();}
 });
+
+test('idle frames stop and invalidations share one draw until motion ends', async () => {
+  const {server,manager,frame}=await setup();
+  try {
+    let draws=0;
+    manager.renderer.render=()=>draws++;
+    frame(10);frame(20);
+    const baseline=draws;
+    assert.ok(baseline>0);
+    frame(30);frame(40);
+    assert.equal(draws,baseline);
+    manager.setDarkTheme(true);manager.resize();manager.requestRender();
+    frame(50);frame(60);
+    assert.equal(draws,baseline+1,'theme and layout updates coalesce');
+    manager.controls.dispatchEvent({type:'change'});
+    frame(70);
+    assert.equal(draws,baseline+2);
+    manager.advance=seconds=>{assert.ok(seconds<=0.1);return true};
+    manager.requestRender();frame(1000);frame(1010);
+    assert.equal(draws,baseline+4,'animation advances the shared clock');
+    manager.setActive(false);manager.requestRender();frame(1020);
+    assert.equal(draws,baseline+4);
+    manager.advance=()=>false;
+    manager.setActive(true);frame(1030);frame(1040);
+    assert.equal(draws,baseline+5,'reactivation draws the scene and stops');
+    manager.renderer.domElement.dispatchEvent(new window.Event('webglcontextrestored'));
+    frame(1050);
+    assert.equal(draws,baseline+6);
+  } finally {manager.setActive(false);await server.close()}
+});

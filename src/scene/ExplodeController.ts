@@ -23,7 +23,9 @@ export class ExplodeController {
     this.apply();
   }
   public setExplodeRatio(ratio: number) {
-    this.ratio = Math.max(0, Math.min(1, ratio));
+    const next = Math.max(0, Math.min(1, ratio));
+    if (this.ratio === next) return;
+    this.ratio = next;
     this.apply();
   }
   private apply() {

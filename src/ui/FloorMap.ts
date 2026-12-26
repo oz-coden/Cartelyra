@@ -78,6 +78,8 @@ export class FloorMap {
       (!scope.group && this.floor?.id !== floor?.id);
     this.scope = scope;
     this.floor = floor;
+    // Preparing a floor while the overview is visible must not rebuild the campus.
+    if (this.overviewMode || (!changed && this.svg.childElementCount)) return;
     if (changed) this.resetView();
     this.render();
   }

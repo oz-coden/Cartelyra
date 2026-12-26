@@ -202,8 +202,8 @@ export class CartelyraApp {
       });
       filters.append(button);
     }
-    this.applyLocation();
     void this.setView("campus");
+    this.applyLocation();
   }
   private applyLocation() {
     (document.getElementById("building-select") as HTMLSelectElement).value =
@@ -267,7 +267,7 @@ export class CartelyraApp {
     }
   }
   private sync3D() {
-    if (!this.three) return;
+    if (!this.three || this.view !== "3d") return;
     this.three.setLocation(
       this.location.buildingId,
       this.location.floorLevel,

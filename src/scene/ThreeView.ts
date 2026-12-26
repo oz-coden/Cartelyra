@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { CampusData, DisplayScope, NavNode, RouteResult, RouteStep } from "../types/campus";
+import type { CampusData, DisplayScope, NavEdge, NavNode, RouteResult, RouteStep } from "../types/campus";
 import type { ScreenPoint } from "../ui/SelectionPopover";
 import type { SceneHost } from "./SceneManager";
 import { SceneManager } from "./SceneManager";
@@ -17,7 +17,7 @@ export class ThreeView {
   private buildingId: string | null = null;
   private floor: number | null = null;
   private all = false;
-  private active = true;
+  private readonly connectionsToDraw: { a: NavNode; b: NavNode; edge: NavEdge }[];
   private dark = false;
   private scope?: DisplayScope;
   private needsImmediateFit = false;
@@ -33,6 +33,16 @@ export class ThreeView {
   ) {
     this.scene = scene ?? new SceneManager(container);
     this.scene.onFrame = () => this.onViewChange?.();
+    this.scene.advance = seconds => {
+      for (const route of this.routes) route.advance(seconds);
+      return this.routes.length > 0;
+    };
+    const nodes = new Map(data.navigation.nodes.map(n => [n.id, n]));
+    this.connectionsToDraw = data.navigation.edges.flatMap(edge => {
+      const a = nodes.get(edge.from)!, b = nodes.get(edge.to)!;
+      return !edge.blocked && a.buildingId && b.buildingId && a.buildingId !== b.buildingId
+        ? [{ a, b, edge }] : [];
+    });
     this.buildings = new BuildingRenderer(data, []);
     this.scene.scene.add(this.buildings.rootGroup);
     this.connections.userData.type = "building-connections";
@@ -42,6 +52,7 @@ export class ThreeView {
       this.routes.forEach((r) => r.updatePositions());
       this.renderConnections();
       this.scene.setSceneBounds?.(this.visibleBounds());
+      this.scene.requestRender?.();
       this.onViewChange?.();
     };
     this.picker = new RaycastPicker(
@@ -62,21 +73,18 @@ export class ThreeView {
     const changed =
       this.buildingId !== buildingId ||
       this.floor !== floor ||
-      this.all !== all || JSON.stringify(this.scope) !== JSON.stringify(scope);
+      this.all !== all || this.scope?.key !== scope?.key || this.scope?.levelId !== scope?.levelId;
+    if (!changed) return;
     this.buildingId = buildingId;
     this.floor = floor;
     this.all = all;
     this.scope = scope;
     this.buildings.setBuildings(scope?.buildingIds ?? (buildingId ? [buildingId] : []));
     this.explode.setLocation(buildingId, floor, all, scope);
-    if (changed) {
-      this.renderRoute(this.result);
-    }
+    this.renderRoute(this.result);
   }
   public setActive(active: boolean) {
-    this.active = active;
     this.scene.setActive(active);
-    this.routes.forEach((r) => r.setActive(active));
   }
   public setTheme(dark: boolean) {
     this.dark = dark;
@@ -87,6 +95,7 @@ export class ThreeView {
   }
   public renderRoute(result: RouteResult | null) {
     this.result = result;
+    this.scene.requestRender?.();
     this.routes.forEach((r) => r.dispose());
     this.routes = [];
     let segment: RouteResult["pathNodes"] = [];
@@ -94,7 +103,6 @@ export class ThreeView {
       if (segment.length) {
         const renderer = new RouteRenderer(this.scene.scene);
         renderer.setDarkTheme(this.dark);
-        renderer.setActive(this.active);
         renderer.renderRoute(
           segment,
           (node) => this.buildings.getNodeWorldPosition(node),
@@ -120,11 +128,8 @@ export class ThreeView {
       if (object instanceof THREE.Line || object instanceof THREE.Mesh) { object.geometry.dispose(); (object.material as THREE.Material).dispose(); }
       this.connections.remove(object);
     }
-    const nodes = new Map(this.data.navigation.nodes.map(n => [n.id, n]));
-    for (const edge of this.data.navigation.edges) {
-      const a = nodes.get(edge.from)!, b = nodes.get(edge.to)!;
-      if (edge.blocked || !a.buildingId || !b.buildingId || a.buildingId === b.buildingId ||
-        !this.nodeVisible(a) || !this.nodeVisible(b)) continue;
+    for (const { a, b, edge } of this.connectionsToDraw) {
+      if (!this.nodeVisible(a) || !this.nodeVisible(b)) continue;
       if (edge.passageWidth !== undefined) {
         const p = this.buildings.getNodeWorldPosition(a), q = this.buildings.getNodeWorldPosition(b);
         const dx = q.x - p.x, dz = q.z - p.z, length = Math.hypot(dx, dz);
@@ -169,6 +174,7 @@ export class ThreeView {
   }
   public selectPlace(id: string | null) {
     this.buildings.highlightPlace(id);
+    this.scene.requestRender?.();
   }
   public focusStep(step: RouteStep) {
     const node = this.data.navigation.nodes.find((n) => n.id === step.nodeId);
