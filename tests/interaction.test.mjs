@@ -91,6 +91,43 @@ test("map picking scrolls to the banner and sets endpoints without opening an ac
   }
 });
 
+test("directions focus only on request, follow the current step and clear the focus ring with the route", async () => {
+  const { document, window, server } = await setup();
+  try {
+    const { CartelyraApp } = await server.ssrLoadModule("/src/main.ts");
+    new CartelyraApp();
+    const get = id => document.getElementById(id);
+    get("allow-inferred").checked = true;
+    const svg = document.querySelector("#map-canvas svg");
+    const fit = svg.getAttribute("viewBox").split(" ").map(Number);
+    for (const [target, query] of [["start", "正門"], ["dest", "3-101"]]) {
+      const input = get("input-" + target);
+      input.value = query;
+      input.dispatchEvent(new window.Event("input"));
+      document.querySelector("#suggestions-" + target + " button").click();
+    }
+    assert.equal(document.body.dataset.view, "floor");
+    assert.equal(svg.querySelector(".map-step"), null);
+    assert.ok(get("room-tooltip").classList.contains("hidden"));
+    assert.ok(svg.querySelector('[data-place="3-101"]').classList.contains("selected"));
+    get("btn-guide-focus").click();
+    assert.equal(document.body.dataset.view, "campus");
+    assert.ok(get("room-tooltip").classList.contains("hidden"));
+    assert.ok(Number(svg.getAttribute("viewBox").split(" ")[2]) < fit[2]);
+    const cards = [...document.querySelectorAll(".step-card")];
+    assert.ok(cards.length > 1);
+    for (let i = 0; i < cards.length; i++) {
+      if (i) get("btn-guide-next").click();
+      assert.equal(svg.querySelectorAll(".map-step").length, 1);
+    }
+    assert.match(get("map-heading").textContent, /3号館/);
+    get("btn-clear-dest").click();
+    assert.equal(svg.querySelector(".map-step"), null);
+  } finally {
+    await server.close();
+  }
+});
+
 test("registered gates are searchable, selectable and routable on the overview", async () => {
   const { document, window, server } = await setup();
   try {

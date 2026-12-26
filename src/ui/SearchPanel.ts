@@ -293,7 +293,9 @@ export class SearchPanel {
         ...(result.pathNodes.some((n) => !n.buildingId)
           ? ["屋外はキャンパス図で確認"] : []),
         ...(result.endpointNotes ?? [])].join(" / ");
-    document.getElementById("route-summary-panel")!.classList.remove("hidden");
+    const summary = document.getElementById("route-summary-panel")!;
+    summary.dataset.schematic = String(result.distanceUnit === "schematic");
+    summary.classList.remove("hidden");
   }
   public hideSummary() {
     document.getElementById("route-summary-panel")!.classList.add("hidden");

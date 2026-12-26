@@ -15,7 +15,7 @@ async function setup({ mobile = true, height = 640, offsetTop = 0 } = {}) {
   let destination, desktopScroll;
   window.scrollTo = options => { destination = options; };
   const get = id => document.getElementById(id);
-  get('map-stage').getBoundingClientRect = () => ({ top: 400 });
+  document.querySelector('.map-header').getBoundingClientRect = () => ({ top: 400 });
   get('map-stage').scrollIntoView = options => { desktopScroll = options; };
   get('step-guide').classList.remove('hidden');
   get('guide-current-text').getBoundingClientRect = () => ({ top: 1020, bottom: 1080 });
@@ -38,7 +38,7 @@ test('mobile map navigation reveals the directions heading and current instructi
 test('large viewports retain the map header while long instructions only reserve a preview', async () => {
   const { get, window, destination } = await setup({ height: 1000 });
   scrollToMap();
-  assert.equal(get('map-stage').getBoundingClientRect().top - (destination().top - window.scrollY), 12);
+  assert.equal(document.querySelector('.map-header').getBoundingClientRect().top - (destination().top - window.scrollY), 12);
   get('guide-current-text').getBoundingClientRect = () => ({ top: 1020, bottom: 1800 });
   scrollToMap();
   assert.equal(destination().top, 588, 'the full long instruction must not replace the map');

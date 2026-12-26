@@ -14,7 +14,8 @@ export function scrollToMap() {
   const viewport = window.visualViewport;
   const offset = viewport?.offsetTop ?? 0;
   const height = viewport?.height ?? window.innerHeight;
-  let top = map.getBoundingClientRect().top - offset - 12;
+  const header = document.querySelector<HTMLElement>(".map-header")!;
+  let top = header.getBoundingClientRect().top - offset - 12;
   if (preview) {
     const box = preview.getBoundingClientRect();
     // Expanded lists and long instructions must not push the entire map out of view.

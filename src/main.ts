@@ -148,16 +148,20 @@ export class CartelyraApp {
           if (this.selection.selected)
             this.setPoint(target, this.selection.selected);
         });
+    this.mobileRoutePanel.onShowStep = () => this.guide.focusCurrent();
     this.guide.onStepClick = (step) => {
+      this.hideDetails();
       if (!step.buildingId) {
-        void this.setView("campus");
+        if (this.view !== "campus") void this.setView("campus");
+        this.map.focusStep(step.nodeId);
         return;
       }
-      if (step.buildingId) this.location.selectBuilding(step.buildingId);
+      this.location.selectBuilding(step.buildingId);
       if (step.floor !== undefined) this.location.selectFloor(step.floor);
       this.applyLocation();
       if (this.view === "campus") void this.setView("floor");
       if (this.view === "3d") this.three?.focusStep(step);
+      else this.map.focusStep(step.nodeId);
     };
     document
       .getElementById("btn-close-selection")!
@@ -341,8 +345,8 @@ export class CartelyraApp {
         .getElementById(`btn-view-${key}`)!
         .setAttribute("aria-pressed", String(key === view));
     this.three?.setActive(view === "3d");
-    if (view !== "3d") this.map.showOverview(view === "campus");
-    else {
+    if (view !== "3d" || previous === "campus") this.map.showOverview(view === "campus");
+    if (view === "3d") {
       this.sync3D();
       if (previous !== "3d") this.three?.reset();
     }
@@ -411,6 +415,7 @@ export class CartelyraApp {
       );
       return;
     }
+    this.popover.hide();
     this.search.updateSummary(this.result);
     this.guide.showSteps(this.result.steps);
     // Computing a route must not change the selected place, displayed floor or camera.

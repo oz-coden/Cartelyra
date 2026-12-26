@@ -1,0 +1,218 @@
+.map-slab {
+  fill: var(--slab);
+  stroke: var(--line);
+  stroke-width: 0.65;
+}
+.map-void {
+  fill: var(--void);
+  stroke: #8a99af;
+  stroke-dasharray: 1 1;
+  stroke-width: 0.35;
+}
+.map-room polygon {
+  fill: var(--room);
+  stroke: var(--surface);
+  stroke-width: 0.4;
+}
+.map-open-area polygon {
+  fill: var(--area);
+}
+.map-room.map-open-area text {
+  fill: var(--text);
+}
+.map-public-area polygon {
+  fill: #346d80;
+  stroke-dasharray: 1.5 1;
+}
+.map-room,
+.map-place {
+  cursor: pointer;
+}
+.map-room text {
+  fill: white;
+  font-size: 2.5px;
+  pointer-events: none;
+}
+.map-label {
+  fill: var(--text);
+  font-size: 2.6px;
+  pointer-events: none;
+}
+.map-feature-label {
+  font-size: 1.65px;
+}
+.map-void-label {
+  font-size: 2px;
+  fill: var(--muted);
+}
+.map-feature {
+  fill: var(--void);
+  stroke: var(--line);
+  stroke-width: 0.3;
+}
+.map-place polygon,
+.map-place circle {
+  fill: var(--void);
+  stroke: var(--surface);
+  stroke-width: 0.4;
+}
+.map-feature-restroom polygon {
+  fill: var(--wc);
+}
+.map-feature-restroom text {
+  fill: var(--wc-text);
+}
+.map-feature-elevator polygon {
+  fill: #9ddbf3;
+}
+.map-feature-elevator text {
+  fill: #123d56;
+}
+.map-feature-stairs polygon {
+  fill: #f3d694;
+}
+.map-feature-stairs text {
+  fill: #54390c;
+}
+.map-feature-aed polygon {
+  fill: #f6a6b2;
+}
+.map-feature-aed text {
+  fill: #5c1621;
+  font-size: 1.3px;
+}
+.map-room-unlinked {
+  stroke-dasharray: 1 1;
+}
+/* Shape copies are drawn after rooms and routes, so neighboring fills cannot hide the outline. */
+.map-selection-outline,
+.map-focus-outline {
+  fill: none;
+  stroke: #f09419;
+  stroke-width: 3;
+  stroke-linejoin: round;
+  stroke-dasharray: none;
+  vector-effect: non-scaling-stroke;
+}
+.map-focus-outline { stroke-dasharray: 5 3; }
+#map-canvas svg [tabindex]:focus { outline: none; }
+#map-canvas svg .map-campus-building:focus-visible polygon {
+  stroke: #f09419;
+  stroke-width: 3;
+  vector-effect: non-scaling-stroke;
+}
+.map-connection {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 0.7;
+  stroke-dasharray: 2 1;
+}
+.map-connection-transition { stroke: #d88220; stroke-dasharray: 0.6 0.5; }
+.map-building-label { fill: var(--text); font-weight: 700; }
+.map-context-roads { opacity: .9; }
+.map-context-road {
+  fill: none;
+  stroke: var(--road);
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+.map-outdoor-path {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 0.4;
+  stroke-dasharray: 1.3 0.8;
+  opacity: 0.7;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+.map-outdoor-bridge { stroke: #398bca; stroke-width: 0.65; stroke-dasharray: none; opacity: 1; }
+.map-outdoor-underground { stroke: var(--tunnel); stroke-width: 0.65; stroke-dasharray: .65 .95; opacity: 1; }
+.map-outdoor-transition { stroke: #d88220; stroke-dasharray: 0.6 0.5; }
+.map-route {
+  fill: none;
+  stroke: var(--route);
+  stroke-width: 1.05;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.map-route-marker {
+  stroke: white;
+  stroke-width: 0.5;
+  fill: var(--route);
+}
+.map-route-marker.start {
+  fill: #009a71;
+}
+.map-route-marker.goal {
+  fill: #ee426c;
+}
+.map-campus-building {
+  cursor: pointer;
+}
+.map-campus-building polygon {
+  fill: var(--void);
+  stroke: var(--muted);
+  stroke-width: 0.15;
+}
+.map-campus-building.supported polygon {
+  fill: var(--building);
+  stroke: var(--building-edge);
+}
+.map-campus-building text {
+  font-size: 1.4px;
+  font-weight: 650;
+  fill: var(--text);
+  pointer-events: none;
+}
+.map-campus-building:hover polygon,
+.map-campus-building:focus polygon {
+  stroke: #e58917;
+  stroke-width: 0.7;
+}
+.map-gate {
+  font-size: 1.6px;
+}
+.map-north-arrow {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 0.4;
+  pointer-events: none;
+}
+.map-north-label {
+  font-size: 2px;
+}
+.empty-label {
+  font-size: 4px;
+}
+.map-campus-gate {
+  cursor: pointer;
+}
+.map-campus-gate rect {
+  fill: var(--surface);
+  stroke: var(--blue);
+  stroke-width: 0.25;
+}
+.map-campus-gate.selected rect,
+.map-campus-gate:focus rect {
+  stroke: #f09419;
+  stroke-width: 0.7;
+}
+.map-passage { fill: var(--slab); stroke: var(--muted); stroke-width: 0.4; }
+.map-campus-building.supported text { fill: var(--building-label); }
+.map-campus-building polygon { stroke-linejoin: round; }
+.map-campus-building .map-number { display: none; }
+.compact-labels .map-campus-building .map-number { display: block; font-size: var(--number-size); font-weight: 750; }
+.compact-labels .map-campus-building .map-name { display: none; }
+.map-campus-gate .map-gate { font-weight: 700; fill: var(--blue); }
+.map-campus-gate rect { rx: .85px; }
+.compact-labels .map-campus-gate { transform-box: fill-box; transform-origin: center; transform: scale(1.38); }
+.map-tunnel-end { fill: var(--tunnel); stroke: var(--surface); stroke-width: .18; }
+.map-spot, .map-spot-halo {
+  fill: none;
+  r: calc(14 * var(--map-unit));
+  vector-effect: non-scaling-stroke;
+}
+.map-spot { stroke: var(--route); stroke-width: 3; }
+.map-spot-halo { stroke: white; stroke-width: 6; }

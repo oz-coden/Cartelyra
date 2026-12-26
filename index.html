@@ -13,69 +13,34 @@
   <body class="theme-light" data-view="campus">
     <header class="top-bar ui-header">
       <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
+          <rect width="40" height="40" rx="12" fill="#2155cf"/>
+          <path fill="#fff" d="M6 12l9-4v21l-9 4zm18-1 10-4v21l-10 4z"/>
+          <path fill="#a7ceff" d="M15 8l9 3v21l-9-3z"/>
+          <path fill="none" d="M9 25l6-6 9 3 7-8" stroke="#2155cf" stroke-width="2.6" stroke-linecap="round"/>
+        </svg>
         <h1>Cartelyra</h1>
-        <span>横浜キャンパス / 非公式・試作版</span>
+        <span class="campus-name"><span>神奈川大学 </span>横浜キャンパス</span>
+        <span class="unofficial">非公式</span>
       </div>
       <nav class="view-switch" aria-label="表示切り替え">
-        <button id="btn-view-campus" aria-pressed="true" class="ui-button">キャンパス図</button
-        ><button id="btn-view-floor" aria-pressed="false" class="ui-button">平面図</button
-        ><button id="btn-view-3d" aria-pressed="false" class="ui-button">立体図</button>
+        <button id="btn-view-campus" aria-pressed="true" class="ui-button"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2z M9 3v16 M15 5v16"/></svg>キャンパス図</button>
+        <button id="btn-view-floor" aria-pressed="false" class="ui-button"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h18v18H3z M3 12h5m4 0h9 M12 3v9m0 5v4"/></svg>平面図</button>
+        <button id="btn-view-3d" aria-pressed="false" class="ui-button"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2l9 5v10l-9 5-9-5V7z M3 7l9 5 9-5 M12 12v10"/></svg>立体図</button>
       </nav>
-      <div class="top-actions">
-        <button id="btn-reset-camera" class="ui-button">全体を表示</button
-        ><button id="btn-theme-toggle" class="ui-theme-button" aria-label="テーマ切り替え">◐</button>
-      </div>
+      <button id="btn-theme-toggle" class="ui-theme-button" aria-label="テーマ切り替え">◐</button>
     </header>
     <div class="workspace">
       <aside id="sidebar-panel" class="sidebar-panel">
-        <section class="panel-section location-section">
-          <label for="building-select">建物</label
-          ><select id="building-select"><option value="" disabled>建物を選択</option></select>
-          <p id="building-status" class="muted" aria-live="polite"></p>
-          <label id="group-display-option" class="hidden"><input id="show-connected" type="checkbox" checked />
-            連絡棟をまとめて表示</label>
-          <p id="group-status" class="muted" aria-live="polite"></p>
-          <div id="floor-control">
-            <div class="control-header">
-              <h2>フロア</h2>
-              <span id="explode-level-badge" class="badge"></span>
-            </div>
-            <div id="floor-buttons" class="floor-buttons"></div>
-            <div class="three-only">
-              <label
-                ><input id="show-all-floors" type="checkbox" checked />
-                全階を表示</label
-              ><label for="explode-slider"
-                >階の間隔
-                <output id="explode-value" for="explode-slider"
-                  >0%</output
-                ></label
-              ><input
-                id="explode-slider"
-                type="range"
-                min="0"
-                max="100"
-                value="0"
-              />
-              <p id="three-display-status" class="muted"></p>
-            </div>
-          </div>
-          <h2 class="gate-heading">門</h2>
-          <div
-            id="gate-list"
-            class="filter-buttons"
-            aria-label="キャンパスの門"
-          ></div>
-        </section>
         <section id="route-editor" class="panel-section">
-          <h2>ルート案内</h2>
+          <h2><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M8 6h8a4 4 0 0 1 0 8H8a3 3 0 0 0 0 6h6 M10 3l-3 3 3 3 M16 17l3 3-3 3"/></svg>ルート案内</h2>
           <div class="route-inputs">
             <div class="input-wrapper">
               <label for="input-start">出発地</label>
               <div class="input-row">
                 <input
                   id="input-start"
-                  placeholder="部屋・WC・階段など"
+                  placeholder="正門・教室・設備を検索"
                   autocomplete="off"
                   role="combobox"
                   aria-autocomplete="list"
@@ -93,7 +58,7 @@
                   aria-label="地図で出発地を選ぶ"
                   aria-pressed="false"
                 >
-                  ⌖
+                  <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0 M14.5 10a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0"/></svg>
                 </button>
               </div>
               <div
@@ -108,14 +73,14 @@
               class="swap-button ui-button"
               aria-label="出発地と目的地を入れ替え"
             >
-              ⇅ 入れ替え
+              <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M7 20V4l-4 4 M7 4l4 4 M17 4v16l4-4 M17 20l-4-4"/></svg>
             </button>
             <div class="input-wrapper">
               <label for="input-dest">目的地</label>
               <div class="input-row">
                 <input
                   id="input-dest"
-                  placeholder="例：WC、3-201"
+                  placeholder="例　3-201、トイレ"
                   autocomplete="off"
                   role="combobox"
                   aria-autocomplete="list"
@@ -133,7 +98,7 @@
                   aria-label="地図で目的地を選ぶ"
                   aria-pressed="false"
                 >
-                  ⌖
+                  <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0 M14.5 10a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0"/></svg>
                 </button>
               </div>
               <div
@@ -179,7 +144,7 @@
             ><input type="checkbox" id="allow-inferred" checked />
             参考ルートを含む</label
           >
-          <p class="muted route-reference-note">参考ルートには、図面などに基づく現地未確認の接続が含まれます。</p>
+          <p class="muted route-reference-note">参考ルートには現地未確認の接続を含みます。</p>
           <p id="route-status" class="route-status hidden" role="status" aria-live="polite"></p>
           <div
             id="route-summary-panel"
@@ -202,6 +167,14 @@
               </div>
             </dl>
           </div>
+        </section>
+        <section class="panel-section gates">
+          <h2 class="gate-heading"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 20h18 M5 20V6l7-3 7 3v14 M9 20v-9h6v9"/></svg>門を選ぶ</h2>
+          <div
+            id="gate-list"
+            class="filter-buttons"
+            aria-label="キャンパスの門"
+          ></div>
         </section>
         <section class="panel-section facilities">
           <h2>このフロアの場所</h2>
@@ -230,7 +203,7 @@
             >大学公式の施設・キャンパスマップ</a
           >
         </details>
-        <section class="panel-section" aria-label="利用条件">
+        <section class="panel-section terms" aria-label="利用条件">
           <p>地図の閲覧・場所検索・経路検索は無料で利用できます。</p>
           <p>
             <a href="https://github.com/oz-coden/Cartelyra/blob/main/LICENSE.md" target="_blank" rel="noopener noreferrer">利用条件</a>
@@ -240,11 +213,44 @@
         </section>
       </aside>
       <main class="map-workspace" aria-label="キャンパスマップ">
-        <section id="mobile-route-bar" class="mobile-route-bar" aria-label="ルート設定">
-          <div class="control-header">
-            <h2>ルート案内</h2>
-            <button id="btn-edit-route" class="primary ui-button ui-button-primary" aria-haspopup="dialog" aria-controls="mobile-route-dialog" aria-expanded="false">目的地を検索</button>
+        <div class="location-toolbar">
+          <div class="building-field">
+          <label for="building-select"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 21h18 M5 21V4h10v17 M15 9h5v12 M8 8h.5 M11.5 8h.5 M8 12h.5 M11.5 12h.5 M9 21v-5h2v5"/></svg><span class="sr-only">建物</span></label><select id="building-select"><option value="" disabled>建物を選ぶ</option></select>
+          <p id="building-status" class="muted" aria-live="polite"></p>
           </div>
+            <button id="btn-edit-route" class="primary ui-button ui-button-primary" aria-haspopup="dialog" aria-controls="mobile-route-dialog" aria-expanded="false">ルート検索</button>
+          <div class="level-strip">
+          <label id="group-display-option" class="hidden"><input id="show-connected" type="checkbox" checked />
+            連絡棟をまとめて表示</label>
+          <p id="group-status" class="muted" aria-live="polite"></p>
+          <div id="floor-control">
+            <div class="control-header">
+              <h2>フロア</h2>
+              <span id="explode-level-badge" class="badge"></span>
+            </div>
+            <div id="floor-buttons" class="floor-buttons"></div>
+            <div class="three-only">
+              <label
+                ><input id="show-all-floors" type="checkbox" checked />
+                全階を表示</label
+              ><label for="explode-slider"
+                >階の間隔
+                <output id="explode-value" for="explode-slider"
+                  >0%</output
+                ></label
+              ><input
+                id="explode-slider"
+                type="range"
+                min="0"
+                max="100"
+                value="0"
+              />
+              <p id="three-display-status" class="muted"></p>
+            </div>
+          </div>
+          </div>
+        </div>
+        <section id="mobile-route-bar" class="mobile-route-bar" aria-label="ルート設定">
           <div class="mobile-route-endpoints">
             <p><span>出発地</span><span id="mobile-route-start">出発地を選択</span></p>
             <p><span>目的地</span><span id="mobile-route-dest">目的地を選択</span></p>
@@ -256,23 +262,20 @@
           <span id="pick-banner-text"></span
           ><button id="btn-cancel-pick" class="ui-button">キャンセル</button>
         </div>
+        <div class="map-header">
+          <div class="map-title">
+            <h2 id="map-heading"></h2>
+            <span id="map-subtitle"></span>
+          </div>
+          <div class="map-zoom-controls">
+            <button id="btn-reset-camera" class="ui-button" aria-label="全体を表示" title="全体を表示"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9V4h5 M16 4h5v5 M21 15v5h-5 M8 20H3v-5 M8 12h8 M12 8v8"/></svg><span>全体を表示</span></button>
+            <button id="map-zoom-out" aria-label="地図を縮小" class="ui-button">−</button>
+            <button id="map-zoom-in" aria-label="地図を拡大" class="ui-button">+</button>
+          </div>
+        </div>
         <div id="map-stage" class="map-stage">
-          <section id="map-panel" class="map-panel">
-            <div class="map-header">
-              <div>
-                <h2 id="map-heading"></h2>
-                <p id="map-subtitle" class="muted">掲示図に基づく模式図</p>
-              </div>
-              <div class="map-zoom-controls">
-                <button id="map-zoom-out" aria-label="地図を縮小" class="ui-button">−</button
-                ><button id="map-zoom-in" aria-label="地図を拡大" class="ui-button">+</button>
-              </div>
-            </div>
+          <section id="map-panel" class="map-panel" aria-labelledby="map-heading">
             <div id="map-canvas" class="map-canvas"></div>
-            <p id="map-legend" class="map-legend">
-              青：部屋　緑：WC　水色：EV　黄：階段　紫：参考ルート
-            </p>
-            <p id="map-caption" class="map-caption"></p>
           </section>
           <div
             id="canvas-container"
@@ -302,6 +305,17 @@
               </div>
             </div>
           </section>
+        </div>
+        <div class="map-footer">
+          <button type="button" class="ui-button" id="legend-button" popovertarget="legend-panel"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 6h12 M9 12h12 M9 18h12 M3 6h1 M3 12h1 M3 18h1"/></svg>凡例</button>
+          <div id="legend-panel" popover>
+            <div class="control-header">
+              <h2>地図の凡例</h2>
+              <button class="ui-button" aria-label="凡例を閉じる" popovertarget="legend-panel" popovertargetaction="hide">×</button>
+            </div>
+            <div id="map-legend"></div>
+          </div>
+          <p id="map-caption"></p>
         </div>
         <button id="btn-reopen-guide" class="hidden ui-button" aria-controls="step-guide" aria-expanded="false">道順を再表示</button>
         <section

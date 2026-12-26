@@ -113,10 +113,10 @@ test('map picking closes the modal before map navigation without losing entered 
 test('returning from the editor exposes directions when present and otherwise retains the route summary',async()=>{
   const {window,get,panel}=await setup();
   let summaryScrolls=0,mapScroll;
-  get('mobile-route-bar').scrollIntoView=()=>summaryScrolls++;
+  get('btn-edit-route').scrollIntoView=()=>summaryScrolls++;
   window.scrollY=100;
   window.scrollTo=options=>mapScroll=options;
-  get('map-stage').getBoundingClientRect=()=>({top:400});
+  document.querySelector('.map-header').getBoundingClientRect=()=>({top:400});
   get('guide-current-text').getBoundingClientRect=()=>({top:1200,bottom:1260});
   get('btn-edit-route').click();get('btn-route-show-map').click();
   assert.equal(summaryScrolls,1);

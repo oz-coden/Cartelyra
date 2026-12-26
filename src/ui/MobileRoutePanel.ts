@@ -3,6 +3,7 @@ import { scrollToMap } from "./mapScroll.js";
 
 /** Reuses the sidebar's editor in a modal on small screens, preserving one set of inputs. */
 export class MobileRoutePanel {
+  public onShowStep?: () => void;
   private editor = document.getElementById("route-editor")!;
   private dialog = document.getElementById("mobile-route-dialog") as HTMLDialogElement;
   private bar = document.getElementById("mobile-route-bar")!;
@@ -13,8 +14,8 @@ export class MobileRoutePanel {
   constructor(private search: SearchPanel) {
     this.editor.before(this.marker);
     this.button.addEventListener("click", () => this.open());
-    for (const id of ["btn-close-route-editor", "btn-route-show-map"])
-      document.getElementById(id)!.addEventListener("click", () => this.close());
+    document.getElementById("btn-close-route-editor")!.addEventListener("click", () => this.close());
+    document.getElementById("btn-route-show-map")!.addEventListener("click", () => this.close(true, true));
     this.dialog.addEventListener("cancel", event => {
       event.preventDefault();
       this.close();
@@ -72,7 +73,7 @@ export class MobileRoutePanel {
     document.getElementById("mobile-route-title")!.focus({ preventScroll: true });
   }
 
-  public close(returnToMap = true) {
+  public close(returnToMap = true, showStep = false) {
     if (!this.dialog.hasAttribute("open")) return;
     for (const id of ["input-start", "input-dest"])
       (document.getElementById(id) as HTMLInputElement).blur?.();
@@ -83,8 +84,9 @@ export class MobileRoutePanel {
       this.button.focus({ preventScroll: true });
       const hasDirections = !document.getElementById("step-guide")!.classList.contains("hidden") ||
         !document.getElementById("btn-reopen-guide")!.classList.contains("hidden");
-      if (hasDirections) scrollToMap();
-      else this.bar.scrollIntoView?.({ block: "start" });
+      if (hasDirections && showStep && this.onShowStep) this.onShowStep();
+      else if (hasDirections) scrollToMap();
+      else (this.bar.classList.contains("hidden") ? this.button : this.bar).scrollIntoView?.({ block: "nearest" });
     }
   }
 
@@ -109,7 +111,8 @@ export class MobileRoutePanel {
         ? `${value}${confirmed ? "" : "（未確定）"}`
         : target === "start" ? "出発地を選択" : "目的地を選択";
     }
-    this.button.textContent = state.start || state.dest ? "変更" : "目的地を検索";
+    this.bar.classList.toggle("hidden", !state.start && !state.dest && !state.status);
+    this.button.textContent = state.start || state.dest ? "ルート変更" : "ルート検索";
     const labels = { shortest: "標準", accessible: "階段を避ける", indoor: "屋内優先", stairs: "階段優先" };
     document.getElementById("mobile-route-conditions")!.textContent =
       `${labels[state.filter]} / ${state.inferred ? "参考ルートを含む" : "確認済みの接続のみ"}`;

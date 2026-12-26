@@ -103,6 +103,8 @@ test('the underground line runs from the 1/8 junction to the west edge of 11 and
   const lines=document.querySelectorAll('.map-outdoor-underground');
   assert.equal(lines.length,1);
   const [start,end]=lines[0].getAttribute('points').split(' ').map(p=>p.split(',').map(Number));
+  const ends=[...document.querySelectorAll('.map-tunnel-end')].map(e=>['cx','cy'].map(a=>Number(e.getAttribute(a))));
+  assert.deepEqual(ends,[start,end]);
   const footprint=id=>source.overview.buildings.find(b=>b.id===id).polygon;
   assert.deepEqual(start,finder.getNode(out('b1-b8-junction')).overviewPosition);
   assert.ok(start[0]>footprint('b8')[2][0] && start[0]<footprint('b1')[3][0]);

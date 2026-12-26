@@ -9,10 +9,10 @@ export class MapViewport {
   readonly fit: ViewBox;
   readonly minWidth: number;
 
-  constructor(private outlines: Point2[][] = [], extra: Point2[] = []) {
+  constructor(private outlines: Point2[][] = [], extra: Point2[] = [], padding = 8) {
     const points = [...outlines.flat(), ...extra];
     const b = points.length ? bounds(points) : null;
-    this.fit = b ? [b.x - b.w / 2 - 8, b.z - b.d / 2 - 8, b.w + 16, b.d + 16] : [0, 0, 100, 80];
+    this.fit = b ? [b.x - b.w / 2 - padding, b.z - b.d / 2 - padding, b.w + 2 * padding, b.d + 2 * padding] : [0, 0, 100, 80];
     this.minWidth = b ? 8 : this.fit[2];
   }
 

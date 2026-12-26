@@ -32,11 +32,14 @@ export class StepGuide {
     this.btnPrev.addEventListener("click", () => this.selectStep(this.currentIndex - 1));
     this.btnNext.addEventListener("click", () => this.selectStep(this.currentIndex + 1));
     document.getElementById("btn-guide-focus")!.addEventListener("click", () => {
-      if (this.steps.length) {
-        this.onStepClick?.(this.steps[this.currentIndex]);
-        scrollToMap();
-      }
+      this.focusCurrent();
     });
+  }
+
+  public focusCurrent() {
+    if (!this.steps.length) return;
+    this.onStepClick?.(this.steps[this.currentIndex]);
+    scrollToMap();
   }
 
   public showSteps(steps: RouteStep[]) {
@@ -113,7 +116,7 @@ export class StepGuide {
     if (index < 0 || index >= this.steps.length) return;
     this.currentIndex = index;
     this.updateCurrent();
-    this.onStepClick?.(this.steps[index]);
+    this.focusCurrent();
   }
 
   private updateCurrent() {

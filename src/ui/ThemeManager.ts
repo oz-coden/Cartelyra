@@ -1,5 +1,4 @@
 const THEME_STORAGE_KEY = "cartelyra_theme";
-const LEGACY_THEME_STORAGE_KEY = "uniview_theme";
 
 export class ThemeManager {
   private isDark: boolean = false;
@@ -9,11 +8,6 @@ export class ThemeManager {
     let saved: string | null = null;
     try {
       saved = localStorage.getItem(THEME_STORAGE_KEY);
-      if (saved !== "dark" && saved !== "light") {
-        saved = localStorage.getItem(LEGACY_THEME_STORAGE_KEY);
-        if (saved === "dark" || saved === "light")
-          localStorage.setItem(THEME_STORAGE_KEY, saved);
-      }
     } catch {
       /* Storage can be unavailable in private or embedded contexts. */
     }
