@@ -557,6 +557,15 @@
         "layer": "ground"
       },
       {
+        "id": "b1-b8-junction",
+        "name": "1・8号館間の分岐",
+        "position": [
+          72.5,
+          49.5
+        ],
+        "layer": "ground"
+      },
+      {
         "id": "b1-south-west-path",
         "name": "1号館南西側の通路",
         "position": [
@@ -604,19 +613,19 @@
       },
       {
         "id": "b8-tunnel-mouth",
-        "name": "8号館南側 地下通路口",
+        "name": "1・8号館間 地下通路口",
         "position": [
-          67.5,
+          72.5,
           49.5
         ],
         "layer": "underground"
       },
       {
         "id": "b8-tunnel-b11-side",
-        "name": "11号館側の地下通路",
+        "name": "11号館西端の地下通路",
         "position": [
-          67.5,
-          56
+          70.1875,
+          59.4375
         ],
         "layer": "underground"
       },
@@ -1470,14 +1479,25 @@
         "widthClass": "unknown"
       },
       {
+        "to": "b1-b8-junction",
+        "type": "outdoor",
+        "verification": "inferred",
+        "isIndoor": false,
+        "isAccessible": true,
+        "routingCost": 4,
+        "cover": "unknown",
+        "from": "b8-south-path",
+        "widthClass": "unknown"
+      },
+      {
         "to": "b1-south-west-path",
         "type": "outdoor",
         "verification": "inferred",
         "isIndoor": false,
         "isAccessible": true,
-        "routingCost": 6,
+        "routingCost": 2,
         "cover": "unknown",
-        "from": "b8-south-path",
+        "from": "b1-b8-junction",
         "widthClass": "unknown"
       },
       {
@@ -1543,9 +1563,9 @@
         "isAccessible": true,
         "routingCost": 0,
         "cover": "unknown",
-        "from": "b8-south-path",
+        "from": "b1-b8-junction",
         "instruction": "11号館側の地下通路へ",
-        "reverseInstruction": "地下通路口から8号館南側の通路へ戻る",
+        "reverseInstruction": "地下通路口から1・8号館間の分岐へ戻る",
         "widthClass": "unknown"
       },
       {
@@ -1558,7 +1578,7 @@
         "cover": "covered",
         "from": "b8-tunnel-mouth",
         "instruction": "地下通路で11号館側へ",
-        "reverseInstruction": "地下通路を8号館側へ戻る",
+        "reverseInstruction": "地下通路を1・8号館側へ戻る",
         "widthClass": "unknown"
       },
       {

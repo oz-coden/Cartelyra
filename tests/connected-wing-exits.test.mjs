@@ -1,3 +1,4 @@
+import {segmentIsWalkable} from '../.checks/data/geometry.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -89,10 +90,30 @@ test('the Main Gate route uses the Building 1/31 gap and the tunnel never joins 
   for(const id of ['b1-b31-west','b1-b31-path'])assert.ok(r.pathNodes.some(n=>n.id===out(id)));
   assert.ok(r.pathNodes.every(n=>n.outdoorLayer!=='underground'));
   const tunnel=source.manifest.outdoor.nodes.filter(n=>n.layer==='underground');assert.equal(tunnel.length,2);
-  const mouth=finder.findPath(out('b8-south-path'),out('b8-tunnel-mouth'));assert.equal(mouth.verticalMovements.unmeasured,0);
-  const closed=structuredClone(data);closed.navigation.edges.find(e=>e.from===out('b8-south-path')&&e.to===out('b8-tunnel-mouth')).blocked=true;
+  const mouth=finder.findPath(out('b1-b8-junction'),out('b8-tunnel-mouth'));assert.equal(mouth.verticalMovements.unmeasured,0);
+  const closed=structuredClone(data);closed.navigation.edges.find(e=>e.from===out('b1-b8-junction')&&e.to===out('b8-tunnel-mouth')).blocked=true;
   assert.equal(new AStarPathfinder(closed).findPath(out('b8-tunnel-b11-side'),out('main-gate')),null);
   assert.ok(!source.manifest.outdoor.links.some(l=>l.to.startsWith('b11/')||l.to.startsWith('b31/')));
+});
+
+test('the underground line runs from the 1/8 junction to the west edge of 11 and clears 25', async () => {
+  const {document,window}=parseHTML(await readFile(new URL('../index.html',import.meta.url),'utf8'));
+  globalThis.document=document;globalThis.window=window;
+  new FloorMap(document.getElementById('map-canvas'),data,source.overview).showOverview(true);
+  const lines=document.querySelectorAll('.map-outdoor-underground');
+  assert.equal(lines.length,1);
+  const [start,end]=lines[0].getAttribute('points').split(' ').map(p=>p.split(',').map(Number));
+  const footprint=id=>source.overview.buildings.find(b=>b.id===id).polygon;
+  assert.deepEqual(start,finder.getNode(out('b1-b8-junction')).overviewPosition);
+  assert.ok(start[0]>footprint('b8')[2][0] && start[0]<footprint('b1')[3][0]);
+  const west=footprint('b11');
+  assert.deepEqual(end,west[0].map((value,i)=>(value+west[3][i])/2));
+  assert.ok(segmentIsWalkable(start,end,[[0,0],[120,0],[120,100],[0,100]],[footprint('b25')]));
+  for (const mode of ['shortest','accessible','indoor','stairs']) {
+    const r=finder.findPath(out('b8-south-path'),out('b1-south-west-path'),mode);
+    assert.equal(r.totalDistance,6);
+    assert.deepEqual(r.pathNodes.map(n=>n.id),['b8-south-path','b1-b8-junction','b1-south-west-path'].map(out));
+  }
 });
 
 test('authoring rejects false stair accessibility, interior walking exits and noncoincident tunnel mouths',()=>{
