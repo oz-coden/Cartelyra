@@ -51,10 +51,10 @@
   justify-content: space-between;
   gap: 12px;
   padding: 10px 14px;
-  border: 1px solid var(--blue);
+  border: 1px solid var(--accent);
   border-radius: 8px;
   background: var(--surface);
-  color: var(--blue);
+  color: var(--accent);
   font-size: 14px;
 }
 .toast {

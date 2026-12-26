@@ -1,4 +1,5 @@
 import "./style.css";
+import { scrollToMap } from "./ui/mapScroll";
 import { campusData } from "./data/load";
 import overviewJson from "./data/overview.json";
 import type { CampusOverview } from "./data/schema";
@@ -113,6 +114,7 @@ export class CartelyraApp {
       this.three?.renderRoute(null);
       this.guide.clear();
     };
+    this.search.onLookup = place => this.revealPlace(place);
     this.search.onPlaceFocus = (place) => this.focusPlace(place, true);
     this.search.onPickModeToggle = (target) => {
       document
@@ -179,7 +181,7 @@ export class CartelyraApp {
       const button = document.createElement("button");
       button.className = "ui-button";
       button.textContent = gate.name;
-      button.addEventListener("click", () => this.selectPlace(gate));
+      button.addEventListener("click", () => this.revealPlace(gate));
       document.getElementById("gate-list")!.append(button);
     }
     const filters = document.getElementById("facility-filters")!;
@@ -221,6 +223,7 @@ export class CartelyraApp {
       ? group.status === "pending" ? `${group.name}：連絡棟の平面図・接続階は準備中` : `${group.name} / ${this.location.group ? "連絡棟を表示" : "単棟表示"}` : "";
     if (this.location.group) this.floors.renderGroup(this.location.group, this.location.groupLevel?.id);
     else this.floors.render(building?.data?.floors ?? [], this.location.floorLevel);
+    if (this.view !== "campus") this.floors.revealSelected();
     this.map.setLocation(building, floor, this.location.scope);
     this.search.setContext(this.view === "campus" ? undefined : building?.id,
       this.view === "campus" ? undefined : floor?.level);
@@ -255,7 +258,7 @@ export class CartelyraApp {
         ? "手前の部屋まで案内"
         : place.nodeId ? "参考ルートあり" : "経路未登録";
       button.append(state);
-      button.addEventListener("click", () => this.selectPlace(place));
+      button.addEventListener("click", () => this.revealPlace(place));
       list.append(button);
     }
     if (!places.length) {
@@ -344,6 +347,7 @@ export class CartelyraApp {
       document
         .getElementById(`btn-view-${key}`)!
         .setAttribute("aria-pressed", String(key === view));
+    if (view !== "campus") this.floors.revealSelected();
     this.three?.setActive(view === "3d");
     if (view !== "3d" || previous === "campus") this.map.showOverview(view === "campus");
     if (view === "3d") {
@@ -438,6 +442,13 @@ export class CartelyraApp {
       if (this.view === "campus") void this.setView("floor");
     }
     if (details) this.showDetails(place);
+  }
+  private revealPlace(place: Place) {
+    this.selectPlace(place);
+    if (this.view !== "3d") this.map.revealPlace(place);
+    else if (!this.three?.getPlaceAnchor(place.id)) this.three?.reset();
+    const map = document.getElementById("map-stage")!.getBoundingClientRect();
+    if (map.top < 0 || map.bottom > window.innerHeight) scrollToMap();
   }
   private selectPlace(place: Place) {
     const target = this.selection.pickTarget;

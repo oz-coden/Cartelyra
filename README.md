@@ -39,7 +39,7 @@ It is an **unofficial prototype** using aerial-photo observations for the campus
 | Basement equipment areas and pits | Display only; excluded from route search |
 | Actual distances and walking times | Not measured |
 
-1. The campus map opens first. Select a building using the building selector or campus map, then use the floor buttons to change floors. Buildings without floor data display their registration status.
+1. The campus map opens first. Enter a room number, facility or gate in “場所を検索” (find a place) to locate it without changing a saved route. Select a building using the building selector or campus map, then use the floor buttons to change floors. Buildings without floor data display their registration status.
 2. Switch views using “キャンパス図” (campus map), “平面図” (floor plan) and “立体図” (3D view) at the top. Zoom the map or floor plan with two fingers, the mouse wheel or +/−. Drag to pan while zoomed in. “全体を表示” fits the current view. The full drawing sets the zoom-out limit. Open “凡例” (legend) to identify map symbols.
 3. Enter a room name or a term such as “WC”, “トイレ” (toilet), “EV” or “正門” (main gate) in the start/destination field, then select a suggestion. Space-separated queries such as “3号館 2F 女性” (Building 3, 2F, female) are supported. Suggestions prioritize the current building and floor.
 4. “地図で出発地を選ぶ” / “地図で目的地を選ぶ” (pick start/destination on the map) scrolls to the map; selecting a place sets that endpoint directly without an action bubble. Alternatively, select a place on the map or in “このフロアの場所” (places on this floor), then choose “ここから出発” (start here) or “ここへ行く” (go here). Places without registered entrances or outdoor routes can be saved as endpoints, but no routes to them are shown.
@@ -157,7 +157,7 @@ Rights in reference materials, third-party content and dependencies belong to th
 | 地下設備区画・ピット | 表示のみ。経路検索の対象外 |
 | 実距離・徒歩時間 | 未測定 |
 
-1. 初期表示はキャンパス図です。建物選択またはキャンパス図で棟を選び、階ボタンで表示階を切り替えます。フロア未登録の棟には登録状況を表示します。
+1. 初期表示はキャンパス図です。「場所を検索」で教室番号や設備、門を選ぶと、経路を保持したまま場所を確認できます。建物選択またはキャンパス図で棟を選び、階ボタンで表示階を切り替えます。フロア未登録の棟には登録状況を表示します。
 2. 上部の「キャンパス図」「平面図」「立体図」で表示を切り替えます。キャンパス図と平面図はピンチ・ホイール・＋／−で拡大縮小し、拡大中にドラッグで移動できます。全体が収まる倍率が縮小の下限です。「全体を表示」で元の範囲に戻れます。色や線の意味は「凡例」で確認できます。
 3. 出発地・目的地に部屋名や「WC」「トイレ」「EV」「正門」などを入力し、候補を選びます。「3号館 2F 女性」のような空白区切りの検索も可能です。候補は表示中の棟・階を優先します。
 4. 入力欄横の「地図で出発地を選ぶ」「地図で目的地を選ぶ」ボタンを押すと地図へ移動し、場所の選択だけで端点を指定できます。このモードでは吹き出しを表示しません。通常は地図や「このフロアの場所」の場所を選び、「ここから出発」「ここへ行く」で指定することもできます。入口や屋外経路が未登録の場所も端点に指定できますが、その場所への経路は表示しません。

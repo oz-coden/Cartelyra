@@ -35,6 +35,16 @@ export class FloorControl {
       ? "全階表示 / スライダーで階の間隔を変更"
       : "選択階のみ表示 / スライダーを動かすと全階表示";
   }
+  /** Reveal e.g. 1F at the end of a long floor strip without scrolling the page. */
+  public revealSelected() {
+    const strip = document.getElementById("floor-buttons")!;
+    const selected = strip.querySelector<HTMLElement>(".active");
+    if (!selected || strip.scrollWidth <= strip.clientWidth) return;
+    const box = strip.getBoundingClientRect(), button = selected.getBoundingClientRect();
+    if (button.left < box.left) strip.scrollLeft += button.left - box.left;
+    else if (button.right > box.right) strip.scrollLeft += button.right - box.right;
+  }
+
   public render(floors: Floor[], level: number | null) {
     const container = document.getElementById("floor-buttons")!;
     container.querySelectorAll("[data-group-level]").forEach(b => b.remove());

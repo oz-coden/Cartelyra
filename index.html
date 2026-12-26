@@ -14,10 +14,10 @@
     <header class="top-bar ui-header">
       <div class="brand">
         <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
-          <rect width="40" height="40" rx="12" fill="#2155cf"/>
+          <rect width="40" height="40" rx="12" fill="#006c65"/>
           <path fill="#fff" d="M6 12l9-4v21l-9 4zm18-1 10-4v21l-10 4z"/>
-          <path fill="#a7ceff" d="M15 8l9 3v21l-9-3z"/>
-          <path fill="none" d="M9 25l6-6 9 3 7-8" stroke="#2155cf" stroke-width="2.6" stroke-linecap="round"/>
+          <path fill="#8fe1d2" d="M15 8l9 3v21l-9-3z"/>
+          <path fill="none" d="M9 25l6-6 9 3 7-8" stroke="#006c65" stroke-width="2.6" stroke-linecap="round"/>
         </svg>
         <h1>Cartelyra</h1>
         <span class="campus-name"><span>神奈川大学 </span>横浜キャンパス</span>
@@ -214,8 +214,19 @@
       </aside>
       <main class="map-workspace" aria-label="キャンパスマップ">
         <div class="location-toolbar">
+          <div class="place-lookup">
+            <label class="input-row" for="input-lookup">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="10.5" cy="10.5" r="6.75"/><path d="M16 16l5 5"/>
+              </svg>
+              <input id="input-lookup" type="search" role="combobox" autocomplete="off" enterkeyhint="search"
+                aria-label="教室・設備・門を検索" placeholder="場所を検索" aria-autocomplete="list"
+                aria-controls="suggestions-lookup" aria-expanded="false" />
+            </label>
+            <div id="suggestions-lookup" class="suggestions-list hidden" role="listbox" aria-label="場所の候補"></div>
+          </div>
           <div class="building-field">
-          <label for="building-select"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 21h18 M5 21V4h10v17 M15 9h5v12 M8 8h.5 M11.5 8h.5 M8 12h.5 M11.5 12h.5 M9 21v-5h2v5"/></svg><span class="sr-only">建物</span></label><select id="building-select"><option value="" disabled>建物を選ぶ</option></select>
+          <label for="building-select"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 21h18 M5 21V4h10v17 M15 9h5v12 M8 8h.5 M11.5 8h.5 M8 12h.5 M11.5 12h.5 M9 21v-5h2v5"/></svg><span class="sr-only">建物</span></label><select id="building-select"><option value="" disabled>建物</option></select>
           <p id="building-status" class="muted" aria-live="polite"></p>
           </div>
             <button id="btn-edit-route" class="primary ui-button ui-button-primary" aria-haspopup="dialog" aria-controls="mobile-route-dialog" aria-expanded="false">ルート検索</button>

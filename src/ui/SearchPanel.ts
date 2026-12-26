@@ -7,6 +7,8 @@ import {
 
 import { SelectionState } from "./SelectionState.js";
 import type { EndpointTarget as Target } from "./SelectionState.js";
+type SearchField = Target | "lookup";
+
 export class SearchPanel {
   private readonly index: PlaceSearch;
   private selected: Record<Target, { id: string; name: string } | null> = {
@@ -28,6 +30,7 @@ export class SearchPanel {
       ) => void)
     | null = null;
   public onRouteClear: (() => void) | null = null;
+  public onLookup: ((place: Place) => void) | null = null;
   public onPlaceFocus: ((place: Place) => void) | null = null;
   public onPickModeToggle: ((target: Target | "none") => void) | null = null;
   constructor(
@@ -35,7 +38,7 @@ export class SearchPanel {
     private selection = new SelectionState(),
   ) {
     this.index = new PlaceSearch(places);
-    for (const target of ["start", "dest"] as const) {
+    for (const target of ["lookup", "start", "dest"] as const) {
       const input = this.input(target),
         suggestions = this.suggestions(target);
       let active = -1;
@@ -46,13 +49,16 @@ export class SearchPanel {
         active = -1;
       };
       input.addEventListener("input", () => {
-        this.selected[target] = null;
-        this.checkAndTriggerSearch();
+        if (target !== "lookup") {
+          this.selected[target] = null;
+          this.checkAndTriggerSearch();
+        }
+        if (!input.value.trim()) return close();
         this.renderSuggestions(target);
         active = -1;
       });
       input.addEventListener("focus", () => {
-        if (input.value && !this.selected[target])
+        if (input.value && (target === "lookup" || !this.selected[target]))
           this.renderSuggestions(target);
       });
       input.addEventListener("keydown", (e) => {
@@ -60,7 +66,7 @@ export class SearchPanel {
         if (e.key === "Escape") {
           if (!suggestions.classList.contains("hidden")) { e.preventDefault(); e.stopPropagation(); }
           close();
-          this.setPick("none");
+          if (target !== "lookup") this.setPick("none");
           return;
         }
         const rows = [
@@ -88,6 +94,14 @@ export class SearchPanel {
           close();
         }
       });
+      document.addEventListener("click", (e) => {
+        const node = e.target as Node;
+        if (!input.contains(node) && !suggestions.contains(node)) close();
+      });
+      if (target === "lookup") {
+        input.addEventListener("keydown", e => { if (e.key === "Tab") close(); });
+        continue;
+      }
       document
         .getElementById(`btn-clear-${target}`)!
         .addEventListener("click", () => {
@@ -103,10 +117,6 @@ export class SearchPanel {
         .addEventListener("click", () =>
           this.setPick(this.selection.pickTarget === target ? "none" : target),
         );
-      document.addEventListener("click", (e) => {
-        const node = e.target as Node;
-        if (!input.contains(node) && !suggestions.contains(node)) close();
-      });
     }
     document
       .getElementById("btn-swap-points")!
@@ -140,17 +150,17 @@ export class SearchPanel {
         }),
       );
   }
-  private input(target: Target) {
+  private input(target: SearchField) {
     return document.getElementById(`input-${target}`) as HTMLInputElement;
   }
-  private suggestions(target: Target) {
+  private suggestions(target: SearchField) {
     return document.getElementById(`suggestions-${target}`)!;
   }
   public setContext(buildingId?: string, floorLevel?: number) {
     this.buildingId = buildingId;
     this.floorLevel = floorLevel;
   }
-  private renderSuggestions(target: Target) {
+  private renderSuggestions(target: SearchField) {
     const container = this.suggestions(target),
       input = this.input(target);
     container.replaceChildren();
@@ -182,8 +192,14 @@ export class SearchPanel {
       sub.textContent = `${placeContext(place)}${place.approachRoomId ? " / 手前の部屋まで案内" : place.nodeId ? "" : " / 経路未登録"}`;
       row.append(name, sub);
       row.addEventListener("click", () => {
-        this.onPlaceFocus?.(place);
-        this.setPlace(target, place);
+        if (target === "lookup") {
+          input.value = "";
+          input.blur?.();
+          this.onLookup?.(place);
+        } else {
+          this.onPlaceFocus?.(place);
+          this.setPlace(target, place);
+        }
         container.classList.add("hidden");
         input.setAttribute("aria-expanded", "false");
         input.removeAttribute("aria-activedescendant");

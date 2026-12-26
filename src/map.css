@@ -30,7 +30,8 @@
 }
 .map-room text {
   fill: white;
-  font-size: 2.5px;
+  font-size: min(var(--label-limit, 2.5px), max(2.5px, 13 * var(--map-unit, 1px)));
+  font-weight: 600;
   pointer-events: none;
 }
 .map-label {
@@ -191,7 +192,7 @@
 }
 .map-campus-gate rect {
   fill: var(--surface);
-  stroke: var(--blue);
+  stroke: var(--accent);
   stroke-width: 0.25;
 }
 .map-campus-gate.selected rect,
@@ -205,7 +206,7 @@
 .map-campus-building .map-number { display: none; }
 .compact-labels .map-campus-building .map-number { display: block; font-size: var(--number-size); font-weight: 750; }
 .compact-labels .map-campus-building .map-name { display: none; }
-.map-campus-gate .map-gate { font-weight: 700; fill: var(--blue); }
+.map-campus-gate .map-gate { font-weight: 700; fill: var(--accent); }
 .map-campus-gate rect { rx: .85px; }
 .compact-labels .map-campus-gate { transform-box: fill-box; transform-origin: center; transform: scale(1.38); }
 .map-tunnel-end { fill: var(--tunnel); stroke: var(--surface); stroke-width: .18; }

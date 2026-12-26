@@ -540,3 +540,40 @@ test("3D concave-room labels and bubbles share an interior anchor through floor 
     }
   } finally { await server.close(); }
 });
+
+test("map lookup reveals rooms and gates without replacing an existing route", async () => {
+  const { document, window, server } = await setup();
+  try {
+    const { CartelyraApp } = await server.ssrLoadModule("/src/main.ts");
+    new CartelyraApp();
+    const get = id => document.getElementById(id);
+    const choose = (field, query) => {
+      const input = get("input-" + field);
+      input.value = query;
+      input.dispatchEvent(new window.Event("input"));
+      document.querySelector("#suggestions-" + field + " button").click();
+    };
+    get("allow-inferred").checked = true;
+    choose("start", "正門");
+    choose("dest", "3-101");
+    const current = () => [get("input-start").value, get("input-dest").value,
+      get("guide-current-text").textContent, get("guide-step-count").textContent];
+    const previous = current();
+    assert.match(previous[2], /正門/);
+    choose("lookup", "8-46");
+    assert.match(get("tooltip-title").textContent, /8-46/);
+    assert.ok(document.querySelector('[data-place="8-46"].selected'));
+    assert.equal(get("input-lookup").value, "");
+    assert.equal(get("input-lookup").getAttribute("aria-expanded"), "false");
+    assert.deepEqual(current(), previous);
+    choose("lookup", "西門");
+    assert.equal(document.body.dataset.view, "campus");
+    assert.equal(get("tooltip-title").textContent, "西門");
+    assert.deepEqual(current(), previous);
+    get("btn-guide-focus").click();
+    assert.ok(document.querySelector(".map-step"));
+    assert.ok(get("room-tooltip").classList.contains("hidden"));
+  } finally {
+    await server.close();
+  }
+});

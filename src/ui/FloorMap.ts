@@ -35,6 +35,22 @@ function element<K extends keyof SVGElementTagNameMap>(
 }
 const points = (polygon: Point2[]) => polygon.map((p) => p.join(",")).join(" ");
 
+/** Fit a room number inside its cell. Retain the interior anchor of irregular rooms. */
+function roomLabel(place: Place, text: string, width: number, depth: number): Record<string, string> {
+  const polygon = place.polygon;
+  const rectangle = polygon?.length === 4 && polygon.every(([x, y], i) => {
+    const next = polygon[(i + 1) % polygon.length];
+    return x === next[0] || y === next[1];
+  });
+  const units = Array.from(text).reduce((sum, c) => sum + (/[0-9-]/.test(c) ? 0.63 : 1), 0);
+  const vertical = rectangle && depth > width * 1.6 && width < 4.5 * units;
+  const [w, h] = vertical ? [depth, width] : [width, depth];
+  const limit = Math.min(rectangle ? 6.5 : 2.5, w / (units + 0.5), h / 1.6);
+  const attrs: Record<string, string> = { style: `--label-limit:${limit}px` };
+  if (vertical) attrs.transform = `rotate(-90 ${place.position.join(" ")})`;
+  return attrs;
+}
+
 /** Coordinates stay in the selected building's local frame. SVG also works without WebGL. */
 export class FloorMap {
   private svg = element("svg", { role: "group", "aria-label": "平面図" });
@@ -46,6 +62,7 @@ export class FloorMap {
   private result: RouteResult | null = null;
   private selected: string | null = null;
   private overviewMode = false;
+  private readonly overviewLabels = new Map<string, ReturnType<typeof overviewBuildingLabel>>();
   private viewport = new MapViewport();
   private viewBox: ViewBox = this.viewport.fit;
   private zoomIn = document.getElementById("map-zoom-in") as HTMLButtonElement;
@@ -124,8 +141,7 @@ export class FloorMap {
           !displayFloors(this.campus, this.scope).some(({ building, floor }) =>
             place.buildingId === building.id && place.floorLevel === floor.level))
     ) return null;
-    const building = this.campus.buildings.find(b => b.id === place.buildingId);
-    const position = this.scope.group && building && !this.overviewMode ? displayPoint(building, place.position, true) : place.position;
+    const position = this.placePosition(place);
     const rect = this.svg.getBoundingClientRect();
     const [x, y, w, h] = this.viewBox;
     const scale = Math.min(rect.width / w, rect.height / h);
@@ -137,6 +153,16 @@ export class FloorMap {
     return point.x >= rect.left && point.x <= rect.right &&
       point.y >= rect.top && point.y <= rect.bottom ? point : null;
   }
+  private placePosition(place: Place): Point2 {
+    const building = this.campus.buildings.find(b => b.id === place.buildingId);
+    return this.scope.group && building && !this.overviewMode
+      ? displayPoint(building, place.position, true) : place.position;
+  }
+
+  public revealPlace(place: Place) {
+    this.focusPoint(this.placePosition(place), this.overviewMode ? 0.5 : 0.45);
+  }
+
   public resetView() {
     this.cancelPanZoom();
     this.viewport = this.overviewMode
@@ -449,9 +475,7 @@ export class FloorMap {
                 : "map-label map-feature-label",
             "text-anchor": "middle",
             "dominant-baseline": "middle",
-            ...(room ? {
-              style: `font-size:${Math.min(2.5, room.box.w / (label.length * 0.65 + 1), room.box.d / 1.8)}px`,
-            } : {}),
+            ...(room ? roomLabel(place, label, room.box.w, room.box.d) : {}),
           },
           label,
         ),
@@ -515,18 +539,22 @@ export class FloorMap {
       node.position,
     );
   }
+  private focusPoint(p: Point2, fraction: number) {
+    this.cancelPanZoom();
+    const [, , w, h] = this.viewport.fit;
+    const width = Math.min(this.viewBox[2], this.viewport.width(w * fraction));
+    const height = h * width / w;
+    this.viewBox = [p[0] - width / 2, p[1] - height / 2, width, height];
+    this.applyViewBox();
+  }
+
   public focusStep(nodeId: string) {
     const node = this.result?.pathNodes.find(n => n.id === nodeId);
     if (!node) return;
     const p = this.overviewMode ? node.overviewPosition
       : nodeInScope(this.campus, this.scope, node) ? this.local(node) : null;
     if (!p) return;
-    this.cancelPanZoom();
-    const [, , w, h] = this.viewport.fit;
-    const width = Math.min(this.viewBox[2], this.viewport.width(w * (this.overviewMode ? 0.44 : 0.6)));
-    const height = h * width / w;
-    this.viewBox = [p[0] - width / 2, p[1] - height / 2, width, height];
-    this.applyViewBox();
+    this.focusPoint(p, this.overviewMode ? 0.44 : 0.6);
     this.overlay.querySelector(".map-step")?.remove();
     const spot = element("g", { class: "map-step", transform: `translate(${p.join(" ")})` });
     spot.append(element("circle", { class: "map-spot-halo", r: "2.6" }),
@@ -651,7 +679,11 @@ export class FloorMap {
         class: `map-campus-building${supported ? " supported" : ""}`,
       });
       group.append(element("polygon", { points: points(building.polygon) }));
-      const label = overviewBuildingLabel(building.polygon, building.name);
+      let label = this.overviewLabels.get(building.id);
+      if (!label) {
+        label = overviewBuildingLabel(building.polygon, building.name);
+        this.overviewLabels.set(building.id, label);
+      }
       const [labelX, labelY] = label.position;
       const text = element("text", {
         x: String(labelX), y: String(labelY), "text-anchor": "middle", "dominant-baseline": "middle",
