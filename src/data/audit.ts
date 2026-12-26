@@ -176,35 +176,43 @@ export interface CampusCoverageGroup extends CoverageCounts {
   examples: Array<{ from: string; to: string; reason: CoverageReason }>;
 }
 
+/** Share a component only when every permitted edge is bidirectional. With one-way
+ * links each origin needs its own traversal, but the outer loop groups queries by origin. */
+function reachability(data: CampusData, mode: RouteFilterType) {
+  const adjacent = new Map(data.navigation.nodes.map(n => [n.id, [] as string[]]));
+  let directed = false;
+  for (const edge of data.navigation.edges) {
+    if (!permitted(edge, mode)) continue;
+    adjacent.get(edge.from)!.push(edge.to);
+    if (edge.bidirectional === false) directed = true;
+    else adjacent.get(edge.to)!.push(edge.from);
+  }
+  const components = new Map<string, Set<string>>();
+  return (start: string) => {
+    const known = components.get(start);
+    if (known) return known;
+    const queue = adjacent.has(start) ? [start] : [];
+    const seen = new Set(queue);
+    for (let i = 0; i < queue.length; i++) for (const next of adjacent.get(queue[i])!)
+      if (!seen.has(next)) { seen.add(next); queue.push(next); }
+    if (directed) {
+      components.clear();
+      components.set(start, seen);
+    } else for (const id of seen) components.set(id, seen);
+    return seen;
+  };
+}
+
 /** Exhaustive directed cross-building room coverage, independent of weighted path selection.
  * Missing approaches, missing topology and mode restrictions are reported separately.
- * Reachability is cached per node; shared front-room endpoints retain their room identities.
  */
 export function auditCampusCoverage(data: CampusData, mode: RouteFilterType = "shortest") {
   const rooms = placeIndex(data).filter((p): p is Place & { buildingId: string } =>
     p.kind === "room" && p.buildingId !== undefined);
   const counts = (): CoverageCounts => ({ checkedPairs: 0, reachablePairs: 0,
     missingEndpointPairs: 0, disconnectedPairs: 0, filteredPairs: 0 });
-  const makeReachability = (filter: RouteFilterType) => {
-    const adjacent = new Map(data.navigation.nodes.map(n => [n.id, [] as string[]]));
-    for (const edge of data.navigation.edges.filter(e => permitted(e, filter))) {
-      adjacent.get(edge.from)!.push(edge.to);
-      if (edge.bidirectional !== false) adjacent.get(edge.to)!.push(edge.from);
-    }
-    const cache = new Map<string, Set<string>>();
-    return (start: string) => {
-      if (!cache.has(start)) {
-        const seen = new Set<string>(), queue = adjacent.has(start) ? [start] : [];
-        if (queue.length) seen.add(start);
-        for (let i = 0; i < queue.length; i++) for (const next of adjacent.get(queue[i])!)
-          if (!seen.has(next)) { seen.add(next); queue.push(next); }
-        cache.set(start, seen);
-      }
-      return cache.get(start)!;
-    };
-  };
-  const connected = makeReachability("shortest");
-  const allowed = mode === "accessible" ? makeReachability(mode) : connected;
+  const connected = reachability(data, "shortest");
+  const allowed = mode === "accessible" ? reachability(data, mode) : connected;
   const total = counts(), groups = new Map<string, CampusCoverageGroup>();
   for (const a of rooms) for (const b of rooms) {
     if (a.buildingId === b.buildingId) continue;
