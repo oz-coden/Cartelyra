@@ -10,27 +10,20 @@ if (!['--check', '--update'].includes(mode) || extra.length || (mode === '--chec
   throw new Error('Use --check or --update [local-ui-directory]');
 
 const source = directory ? resolve(directory) : destination;
-// Read both files before replacing either part of the bundled copy.
-const files = await Promise.all(['ui.css', 'LICENSE'].map(async name => {
-  const content = await readFile(join(source, name));
-  if (!content.length) throw new Error('Empty shared UI file: ' + name);
-  return [name, content];
-}));
-const hashes = Object.fromEntries(files.map(([name, content]) =>
-  [name, createHash('sha256').update(content).digest('hex')]));
+const css = await readFile(join(source, 'ui.css'));
+if (!css.length) throw new Error('Empty shared UI stylesheet');
+const hash = createHash('sha256').update(css).digest('hex');
 
 if (mode === '--update') {
   if (source !== resolve(destination)) {
     await mkdir(destination, { recursive: true });
-    for (const [name, content] of files) await writeFile(join(destination, name), content);
+    await writeFile(join(destination, 'ui.css'), css);
   }
-  await writeFile(manifestURL, JSON.stringify({ files: hashes }, null, 2) + '\n');
-  console.log('Updated local UI checksums');
+  await writeFile(manifestURL, JSON.stringify({ files: { 'ui.css': hash } }, null, 2) + '\n');
+  console.log('Updated local UI checksum');
 } else {
   const manifest = JSON.parse(await readFile(manifestURL, 'utf8'));
-  for (const [name, hash] of Object.entries(hashes)) {
-    if (hash !== manifest.files[name])
-      throw new Error('Shared UI checksum mismatch: ' + name + '. Restore the bundled copy or review the changes before updating.');
-  }
+  if (hash !== manifest.files['ui.css'])
+    throw new Error('Shared UI checksum mismatch. Restore the bundled stylesheet or review the changes before updating.');
   console.log('Verified bundled UI');
 }

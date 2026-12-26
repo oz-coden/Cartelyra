@@ -36,9 +36,7 @@ Cartelyraの公開サイトにおける地図の閲覧、場所の検索およ�
 
 - 著作権法その他の法令により、権利者の許諾なく認められる利用
 - GitHub上での公開に伴い、GitHubの利用規約に基づいて認められる閲覧・Fork等の利用
-- 過去の版または個別の構成要素について、MIT License等により既に許諾された範囲での利用
-
-過去にMIT License等で許諾された部分については、従前の許諾が引き続き適用されます。本条件の導入は、これらの既存の許諾を撤回したり、追加の制限を課したりするものではありません。既存部分を含む版でも、その部分に適用される従前の許諾を維持します。
+- 過去の版または個別の構成要素について既に許諾された範囲での利用
 
 ## 6. 第三者の権利
 
@@ -46,7 +44,7 @@ Cartelyraの公開サイトにおける地図の閲覧、場所の検索およ�
 
 これらには、各提供元の利用条件および個別のライセンスが適用されます。本条件は、これらの権利や利用条件を変更せず、第三者の権利について追加の許諾を与えるものではありません。
 
-既存部分のMIT表示および配布する依存ライブラリのライセンス全文は、[ライセンス表示](public/licenses.txt)に収録しています。参照資料の出典は[READMEの参考資料](README.md#参考資料)と各データの出典情報を参照してください。
+配布する依存ライブラリのライセンス全文は、[第三者ライセンス](public/licenses.txt)に収録しています。参照資料の出典は[READMEの参考資料](README.md#参考資料)と各データの出典情報を参照してください。
 
 ## 7. 無保証・責任の制限
 
@@ -59,8 +57,6 @@ Cartelyraのプログラム、地図データ、経路検索結果および関�
 ## 8. 適用開始版
 
 本条件は、2026年10月23日に本ファイルを初めて導入したコミット以降の、本条件を同梱する版に適用されます。
-
-導入直前の版は、コミット [`3c6d7979918f6bedc87e7a070668291a01202e06`](https://github.com/oz-coden/Cartelyra/tree/3c6d7979918f6bedc87e7a070668291a01202e06) です。当該版およびそれ以前の版に適用される許諾は、それぞれの版の表示に従います。第5項に定める既存の許諾は、本条件の導入後も維持されます。
 
 ---
 
@@ -102,9 +98,7 @@ These terms do not restrict:
 
 - Uses permitted without the rights holder’s authorization under copyright or other applicable law.
 - Viewing, forking and other uses permitted by GitHub’s terms of service as a consequence of publication on GitHub.
-- Uses within the scope of permissions already granted under the MIT License or other licenses for previous versions or individual components.
-
-Previously granted permissions continue to apply to the portions covered by them. Introducing these terms does not revoke or add restrictions to those existing grants. A version incorporating previously licensed portions retains the existing permissions applicable to those portions.
+- Uses already permitted for previous versions or individual components.
 
 ## 6. Third-party rights
 
@@ -112,7 +106,7 @@ Rights in referenced diagrams, maps, aerial photographs, dependencies and other 
 
 Their providers’ terms and individual licenses apply. These terms do not change those rights or conditions and do not grant additional permissions concerning third-party rights.
 
-Prior MIT notices and the full license texts of distributed dependencies are included in the [license notices](public/licenses.txt). Sources of reference materials are listed in the [README references](README.md#references) and the source metadata accompanying the data.
+The [third-party notices](public/licenses.txt) include the full license texts for distributed dependencies. Sources of reference materials are listed in the [README references](README.md#references) and the source metadata accompanying the data.
 
 ## 7. No warranty and limitation of liability
 
@@ -125,5 +119,3 @@ To the extent permitted by law, the project’s rights holders and providers are
 ## 8. First applicable version
 
 These terms apply to versions containing them beginning with the commit that first introduced this file on 23 October 2026.
-
-The immediately preceding version is commit [`3c6d7979918f6bedc87e7a070668291a01202e06`](https://github.com/oz-coden/Cartelyra/tree/3c6d7979918f6bedc87e7a070668291a01202e06). Permissions applicable to that version and earlier versions follow their respective notices. Existing grants described in Section 5 remain in effect after introduction of these terms.

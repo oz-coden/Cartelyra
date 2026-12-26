@@ -96,7 +96,7 @@ npm run preview       # Preview the build locally
 
 The GitHub Pages workflow runs regression tests before building and publishing; a failed test stops deployment.
 
-Shared colors, typography and controls use the local copy in `public/vendor/ui/`. Builds verify the bundled CSS and license without fetching upstream files. See [shared UI integration](docs/shared-ui.md) for updates; map colors and application layouts remain specific to Cartelyra.
+Shared colors, typography and controls use the local copy in `public/vendor/ui/`. Builds verify the bundled CSS without fetching upstream files. See [shared UI integration](docs/shared-ui.md) for updates; map colors and application layouts remain specific to Cartelyra.
 
 Deploy the contents of `dist/` to a static host. Node.js is needed for development/builds; a production application server is not required.
 
@@ -114,7 +114,7 @@ The public Cartelyra website is free to use for viewing maps, searching for plac
 
 The project does not grant a general license to freely copy, modify or redistribute its source code or map data beyond the permissions expressly provided in the [Cartelyra Terms of Use](LICENSE.md). Refer to those terms for uses beyond ordinary website use.
 
-Rights in reference materials, third-party content and dependencies belong to their respective rights holders, and their applicable terms remain unchanged. Previously granted permissions, including MIT permissions for covered portions, remain in effect. Prior MIT notices and distributed dependency licenses are retained in the [license notices](public/licenses.txt).
+Reference materials and dependencies remain subject to their respective terms. See the [third-party licenses](public/licenses.txt) for the libraries distributed with Cartelyra.
 
 ---
 
@@ -214,7 +214,7 @@ npm run preview      # ビルド結果をローカルで確認
 
 GitHub Pagesの公開ワークフローは、ビルド・公開前に回帰テストを実行します。テストが失敗した場合は公開を停止します。
 
-配色・フォント・操作部品には `public/vendor/ui/` に同梱したコピーを使用します。ビルド時は同梱CSSとライセンスを検証し、上流からの取得は行いません。更新方法は[共通UIの取り込み](docs/shared-ui.md)を参照してください。地図の意味を表す色とアプリ固有の配置はCartelyra側で管理します。
+配色・フォント・操作部品には `public/vendor/ui/` に同梱したコピーを使用します。ビルド時は同梱CSSを検証し、上流からの取得は行いません。更新方法は[共通UIの取り込み](docs/shared-ui.md)を参照してください。地図の意味を表す色とアプリ固有の配置はCartelyra側で管理します。
 
 `dist/` の内容を静的ホスティングに配置します。Node.jsは開発・ビルド時に必要で、公開用のアプリケーションサーバーは不要です。
 
@@ -232,4 +232,4 @@ Cartelyraの公開サイトは、地図の閲覧、場所の検索や経路検�
 
 ソースコードおよび地図データについて、[Cartelyra 利用条件](LICENSE.md)で明示する範囲を超えて、自由な複製・改変・再配布を認める包括的な許諾は行っていません。通常のサイト利用を超える利用については、利用条件を確認してください。
 
-参照資料・第三者のコンテンツ・依存ライブラリの権利は、それぞれの権利者に帰属し、各提供元の利用条件が適用されます。本プロジェクトの利用条件によって、これらは変更されません。過去にMIT License等で許諾された部分については、従前の許諾が引き続き適用されます。従前のMIT表示と配布する依存ライブラリのライセンス全文は、[ライセンス表示](public/licenses.txt)に収録しています。
+参照資料や依存ライブラリには各提供元の利用条件が適用されます。配布するライブラリの許諾内容は[第三者ライセンス](public/licenses.txt)を参照してください。
