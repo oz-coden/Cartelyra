@@ -99,8 +99,9 @@ export interface CampusSource {
       position: Point2; // Campus overview coordinates, never indoor world coordinates.
       layer: "ground" | "bridge" | "underground";
       gateId?: string;
+      approachFor?: string;
     }>;
-    edges: Array<SourceEdge & { widthClass: "unknown" | "wide" | "narrow" }>;
+    edges: Array<SourceEdge & { frontageOf?: string; widthClass: "unknown" | "wide" | "narrow" }>;
     links: Array<{
       from: string; // Outdoor-local ID on the building's overview boundary.
       to: string; // Qualified indoor entrance node ID.

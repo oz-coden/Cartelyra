@@ -1,5 +1,5 @@
 import type { CampusOverview } from "./schema";
-import type { Point2 } from "../types/campus";
+import type { CampusData, NavNode, Point2 } from "../types/campus";
 import { bounds, interiorPoint, horizontalIntervals, segmentIsWalkable } from "./geometry.js";
 
 // Drawing units, not measured road widths. Validation reserves space beyond both strokes.
@@ -53,4 +53,27 @@ export function overviewBuildingLabel(polygon: Point2[], name: string) {
     if (value > score) { score = value; best = p; fontSize = low; }
   }
   return { position: project(best, -angle), angle, fontSize, lines };
+}
+
+/** Extract drawable segments once. Coincident layer transfers are graph links, not paths. */
+export function overviewPaths(navigation: CampusData["navigation"]) {
+  const nodes = new Map(navigation.nodes.filter(n => !n.buildingId && n.overviewPosition).map(n => [n.id, n]));
+  const tunnelDegrees = new Map<NavNode, number>();
+  const segments = [];
+  for (const edge of navigation.edges) {
+    const a = nodes.get(edge.from), b = nodes.get(edge.to);
+    if (!a?.overviewPosition || !b?.overviewPosition || edge.blocked || edge.access === "staff") continue;
+    const start = a.overviewPosition, end = b.overviewPosition;
+    if (start[0] === end[0] && start[1] === end[1]) continue;
+    const underground = a.outdoorLayer === "underground" && b.outdoorLayer === "underground";
+    if (underground)
+      for (const node of [a, b]) tunnelDegrees.set(node, (tunnelDegrees.get(node) ?? 0) + 1);
+    const kind = ["stairs", "ramp", "elevator"].includes(edge.type) ? "transition"
+      : underground ? "underground"
+      : a.outdoorLayer === "bridge" && b.outdoorLayer === "bridge" ? "bridge"
+      : edge.frontageOf ? "frontage" : undefined;
+    segments.push({ a, b, start, end, type: edge.type, kind });
+  }
+  const mouths = [...tunnelDegrees].filter(([, degree]) => degree === 1).map(([node]) => node.overviewPosition!);
+  return { segments, mouths };
 }

@@ -141,10 +141,10 @@
           </fieldset>
           <p class="muted route-policy-note">距離・所要時間は未測定。</p>
           <label class="route-preview-option"
-            ><input type="checkbox" id="allow-inferred" checked />
+            ><input type="checkbox" id="allow-inferred" aria-describedby="route-reference-note" checked />
             参考ルートを含む</label
           >
-          <p class="muted route-reference-note">参考ルートには現地未確認の接続を含みます。</p>
+          <p id="route-reference-note" class="muted route-reference-note">参考ルートには現地未確認の接続を含みます。</p>
           <p id="route-status" class="route-status hidden" role="status" aria-live="polite"></p>
           <div
             id="route-summary-panel"
@@ -220,7 +220,7 @@
                 <circle cx="10.5" cy="10.5" r="6.75"/><path d="M16 16l5 5"/>
               </svg>
               <input id="input-lookup" type="search" role="combobox" autocomplete="off" enterkeyhint="search"
-                aria-label="教室・設備・門を検索" placeholder="場所を検索" aria-autocomplete="list"
+                aria-label="教室・設備・門・建物前を検索" placeholder="場所を検索" aria-autocomplete="list"
                 aria-controls="suggestions-lookup" aria-expanded="false" />
             </label>
             <div id="suggestions-lookup" class="suggestions-list hidden" role="listbox" aria-label="場所の候補"></div>
@@ -356,6 +356,14 @@
         </section>
       </main>
     </div>
+    <dialog id="approach-dialog" aria-labelledby="approach-title" aria-describedby="approach-note">
+      <form method="dialog" class="control-header">
+        <h2 id="approach-title">建物前の地点を選択</h2>
+        <button class="ui-button" aria-label="地点の選択を閉じる">×</button>
+      </form>
+      <p id="approach-note">館内図は未登録です。屋外の地点を選べます。</p>
+      <div id="approach-options"></div>
+    </dialog>
     <dialog id="mobile-route-dialog" class="mobile-route-dialog" aria-labelledby="mobile-route-title">
       <div class="mobile-route-dialog-header">
         <h2 id="mobile-route-title" tabindex="-1" autofocus>ルート案内</h2>

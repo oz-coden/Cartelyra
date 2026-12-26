@@ -130,6 +130,11 @@
 }
 .map-outdoor-bridge { stroke: #398bca; stroke-width: 0.65; stroke-dasharray: none; opacity: 1; }
 .map-outdoor-underground { stroke: var(--tunnel); stroke-width: 0.65; stroke-dasharray: .65 .95; opacity: 1; }
+.map-outdoor-frontage { stroke: var(--frontage); stroke-width: .34; stroke-dasharray: none; opacity: 1; }
+.map-approach { cursor: pointer; }
+.map-approach-dot { fill: var(--frontage); stroke: var(--paper); stroke-width: .16; r: max(.44px, 3.5 * var(--map-unit)); }
+.map-approach-hit { r: min(2px, max(.65px, 16 * var(--map-unit))); }
+.map-approach:hover .map-approach-dot, .map-approach:focus .map-approach-dot { stroke: var(--text); }
 .map-outdoor-transition { stroke: #d88220; stroke-dasharray: 0.6 0.5; }
 .map-route {
   fill: none;

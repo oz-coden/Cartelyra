@@ -133,19 +133,29 @@ export function placeIndex(
       aliases: [...(gate.aliases ?? []), "門", "gate"],
       description: gate.description,
     });
+  if (overview) for (const node of campus.navigation.nodes) {
+    if (!node.approachFor || !node.overviewPosition) continue;
+    const building = overview.buildings.find(b => b.id === node.approachFor);
+    if (!building) continue;
+    places.push({
+      id: node.id, nodeId: node.id, name: node.name, position: node.overviewPosition,
+      kind: "approach", scope: "campus", approachFor: building.id, buildingName: building.name,
+      aliases: [building.name, building.name.replace(/号館$/, ""), `${building.name}前`, "建物前", "屋外"],
+    });
+  }
   return places;
 }
 
 export const placeContext = (place: Place) =>
   place.scope === "campus"
-    ? "キャンパス / 門"
+    ? place.kind === "approach" ? "キャンパス / 建物前（屋外）" : "キャンパス / 門"
     : `${place.buildingName} ${place.floorLabel}`;
 export const placeDisplayName = (place: Place) =>
-  `${place.name}（${placeContext(place)}）`;
+  place.kind === "approach" ? place.name : `${place.name}（${placeContext(place)}）`;
 export const placeRouteNotice = (place: Place) =>
-  place.approachRoomName
-    ? `${place.approachRoomId}の入口まで。`
-    : "";
+  place.kind === "approach"
+    ? `${place.buildingName}は建物前までの案内です。`
+    : place.approachRoomName ? `${place.approachRoomId}の入口まで。` : "";
 export const normalizeSearch = (value: string) =>
   value.normalize("NFKC").replace(/[−–—]/g, "-").replace(/エレベーター?/g, "EV").trim().toLowerCase();
 

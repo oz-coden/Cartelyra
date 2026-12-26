@@ -15,6 +15,7 @@ import { RoutePlanner } from "./pathfinding/RoutePlanner";
 import { ThemeManager } from "./ui/ThemeManager";
 import { SearchPanel } from "./ui/SearchPanel";
 import { MobileRoutePanel } from "./ui/MobileRoutePanel";
+import { ApproachPicker } from "./ui/ApproachPicker";
 import { FloorControl } from "./ui/FloorControl";
 import { LocationState } from "./ui/LocationState";
 import { StepGuide } from "./ui/StepGuide";
@@ -61,6 +62,9 @@ export class CartelyraApp {
     this.search = new SearchPanel(this.places, this.selection);
     this.mobileRoutePanel = new MobileRoutePanel(this.search);
     this.pathfinder = new RoutePlanner(data);
+    if (!data.navigation.edges.some(e => e.verification === "verified" && !e.blocked && e.access !== "staff"))
+      document.querySelector(".route-reference-note")!.textContent =
+        "現地確認済みの区間はまだありません。チェックを外すと別地点への経路は表示されません。";
     this.map = new FloorMap(document.getElementById("map-canvas")!, data, overview, this.places);
     this.popover = new SelectionPopover(document.getElementById("room-tooltip")!, document.getElementById("map-stage")!,
       () => document.getElementById(this.view === "3d" ? "canvas-container" : "map-canvas")!,
@@ -77,19 +81,28 @@ export class CartelyraApp {
     const select = document.getElementById(
       "building-select",
     ) as HTMLSelectElement;
+    const approaches = new ApproachPicker(this.places, place => this.revealPlace(place));
     for (const building of this.location.buildings) {
       const option = document.createElement("option");
       option.value = building.id;
-      option.textContent = `${building.name}${building.data?.floors.length ? "" : "（フロア未登録）"}`;
+      option.textContent = building.name + (building.data?.floors.length ? ""
+        : approaches.has(building.id) ? "（建物前まで）" : "（フロア未登録）");
       select.append(option);
     }
-    select.addEventListener("change", () => {
+    const openBuilding = (id: string) => {
+      if (approaches.has(id) && !this.location.buildings.find(b => b.id === id)?.data?.floors.length) {
+        select.value = this.view === "campus" ? "" : this.location.buildingId ?? "";
+        approaches.open(id);
+        return;
+      }
       const previousScope = this.location.scope.key;
-      if (!this.location.selectBuilding(select.value)) return;
+      if (!this.location.selectBuilding(id)) return;
       this.applyLocation();
       if (this.view === "campus") void this.setView("floor");
       if (this.view === "3d" && previousScope !== this.location.scope.key) this.three?.reset();
-    });
+    };
+    select.addEventListener("change", () => openBuilding(select.value));
+    this.map.onBuildingSelect = openBuilding;
     this.theme.onThemeChange((dark) => this.three?.setTheme(dark));
     this.floors.onFloorChange = (level) => {
       this.location.selectFloor(level);
@@ -100,11 +113,6 @@ export class CartelyraApp {
     this.map.onViewChange = () => this.popover.update();
     this.map.onPlaceSelect = (place) => this.selectPlace(place);
     this.map.onBackgroundClick = () => this.hideDetails();
-    this.map.onBuildingSelect = (id) => {
-      this.location.selectBuilding(id);
-      this.applyLocation();
-      void this.setView("floor");
-    };
     this.search.onRouteSearch = (a, b, filter, inferred) =>
       this.searchRoute(a, b, filter, inferred);
     this.search.onRouteClear = () => {
@@ -122,8 +130,8 @@ export class CartelyraApp {
         .classList.toggle("hidden", target === "none");
       document.getElementById("pick-banner-text")!.textContent =
         target === "start"
-          ? "出発地を選択中：地図の部屋・設備・門を選んでください"
-          : "目的地を選択中：地図の部屋・設備・門を選んでください";
+          ? "出発地を選択中：地図の部屋・設備・門・建物前を選んでください"
+          : "目的地を選択中：地図の部屋・設備・門・建物前を選んでください";
       if (target !== "none") {
         this.mobileRoutePanel.close(false);
         this.hideDetails();
@@ -390,10 +398,10 @@ export class CartelyraApp {
     if (this.result) {
       window.clearTimeout(this.toastTimer);
       document.getElementById("toast")!.classList.add("hidden");
-      this.result.endpointNotes = endpoints
+      this.result.endpointNotes = [...new Set(endpoints
         .filter((p): p is Place => !!p)
         .map(placeRouteNotice)
-        .filter(Boolean);
+        .filter(Boolean))];
       if (this.result.endpointNotes.length) {
         const start = endpoints[0], dest = endpoints[1];
         if (this.result.steps.length === 1)

@@ -142,3 +142,18 @@ html.route-editor-open body {
     box-shadow: none;
   }
 }
+
+#approach-dialog {
+  margin: auto;
+  width: min(340px, calc(100vw - 32px));
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--ui-radius);
+  color: var(--text);
+  background: var(--surface);
+}
+#approach-dialog::backdrop { background: #08142166; }
+#approach-title { font-size: 1rem; }
+#approach-note { color: var(--muted); margin: 6px 0 14px; line-height: 1.6; }
+#approach-options { display: grid; gap: 8px; }
+#approach-options button { min-height: 44px; }

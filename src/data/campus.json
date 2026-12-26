@@ -622,12 +622,77 @@
       },
       {
         "id": "b8-tunnel-b11-side",
-        "name": "11号館西端の地下通路",
+        "name": "11号館北側 地下通路口",
         "position": [
-          70.1875,
-          59.4375
+          75,
+          57
         ],
         "layer": "underground"
+      },
+      {
+        "id": "b11-tunnel-exit",
+        "name": "11号館北側の通路",
+        "position": [
+          75,
+          57
+        ],
+        "layer": "ground"
+      },
+      {
+        "id": "b11-west-fork",
+        "name": "11号館前の分岐（地下通路側）",
+        "position": [
+          76.3125,
+          57.1875
+        ],
+        "layer": "ground"
+      },
+      {
+        "id": "b11-west-approach",
+        "name": "11号館前（地下通路側）",
+        "position": [
+          76.125,
+          58.5625
+        ],
+        "layer": "ground",
+        "approachFor": "b11"
+      },
+      {
+        "id": "b11-north-path",
+        "name": "11号館沿いの通路",
+        "position": [
+          82.5,
+          58.5625
+        ],
+        "layer": "ground"
+      },
+      {
+        "id": "b11-north-bend",
+        "name": "11号館沿いの曲がり角",
+        "position": [
+          85.625,
+          59.625
+        ],
+        "layer": "ground"
+      },
+      {
+        "id": "b11-east-fork",
+        "name": "11号館前の分岐（正門側）",
+        "position": [
+          87,
+          60.625
+        ],
+        "layer": "ground"
+      },
+      {
+        "id": "b11-east-approach",
+        "name": "11号館前（正門側）",
+        "position": [
+          86.875,
+          61.25
+        ],
+        "layer": "ground",
+        "approachFor": "b11"
       },
       {
         "id": "b8-courtyard-door",
@@ -1580,6 +1645,103 @@
         "instruction": "地下通路で11号館側へ",
         "reverseInstruction": "地下通路を1・8号館側へ戻る",
         "widthClass": "unknown"
+      },
+      {
+        "from": "b8-tunnel-b11-side",
+        "to": "b11-tunnel-exit",
+        "type": "outdoor",
+        "verification": "inferred",
+        "isIndoor": false,
+        "isAccessible": true,
+        "routingCost": 0,
+        "cover": "unknown",
+        "widthClass": "unknown",
+        "instruction": "地下通路を出て11号館沿いの通路へ",
+        "reverseInstruction": "1・8号館方面の地下通路へ"
+      },
+      {
+        "from": "b11-tunnel-exit",
+        "to": "b11-west-fork",
+        "type": "outdoor",
+        "verification": "inferred",
+        "isIndoor": false,
+        "isAccessible": true,
+        "routingCost": 2,
+        "cover": "unknown",
+        "widthClass": "unknown",
+        "frontageOf": "b11"
+      },
+      {
+        "from": "b11-west-fork",
+        "to": "b11-west-approach",
+        "type": "outdoor",
+        "verification": "inferred",
+        "isIndoor": false,
+        "isAccessible": true,
+        "routingCost": 1,
+        "cover": "unknown",
+        "widthClass": "unknown",
+        "frontageOf": "b11"
+      },
+      {
+        "from": "b11-west-fork",
+        "to": "b11-north-path",
+        "type": "outdoor",
+        "verification": "inferred",
+        "isIndoor": false,
+        "isAccessible": true,
+        "routingCost": 8,
+        "cover": "unknown",
+        "widthClass": "unknown",
+        "frontageOf": "b11"
+      },
+      {
+        "from": "b11-north-path",
+        "to": "b11-north-bend",
+        "type": "outdoor",
+        "verification": "inferred",
+        "isIndoor": false,
+        "isAccessible": true,
+        "routingCost": 3,
+        "cover": "unknown",
+        "widthClass": "unknown",
+        "frontageOf": "b11"
+      },
+      {
+        "from": "b11-north-bend",
+        "to": "b11-east-fork",
+        "type": "outdoor",
+        "verification": "inferred",
+        "isIndoor": false,
+        "isAccessible": true,
+        "routingCost": 2,
+        "cover": "unknown",
+        "widthClass": "unknown",
+        "frontageOf": "b11"
+      },
+      {
+        "from": "b11-east-fork",
+        "to": "b11-east-approach",
+        "type": "outdoor",
+        "verification": "inferred",
+        "isIndoor": false,
+        "isAccessible": true,
+        "routingCost": 1,
+        "cover": "unknown",
+        "widthClass": "unknown",
+        "frontageOf": "b11"
+      },
+      {
+        "from": "b11-east-fork",
+        "to": "main-gate",
+        "type": "outdoor",
+        "verification": "inferred",
+        "isIndoor": false,
+        "isAccessible": true,
+        "routingCost": 6,
+        "cover": "unknown",
+        "widthClass": "unknown",
+        "frontageOf": "b11"
       },
       {
         "to": "b7-b10-courtyard",

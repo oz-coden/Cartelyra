@@ -482,7 +482,8 @@ export function validateSources(
   }
   check(unique(overview.gates.map((g) => g.id)), "Duplicate gate IDs");
   check(
-    unique([...placeIds, ...overview.gates.map((g) => `campus/gate/${g.id}`)]),
+    unique([...placeIds, ...overview.gates.map((g) => `campus/gate/${g.id}`),
+      ...(manifest.outdoor?.nodes ?? []).filter(n => n.approachFor).map(n => `campus/outdoor/${n.id}`)]),
     "Duplicate place IDs",
   );
   overview.gates.forEach((g) =>
@@ -512,6 +513,12 @@ export function validateSources(
       check(["ground", "bridge", "underground"].includes(node.layer), `Invalid outdoor layer ${node.id}`);
       if (finitePoint(node.position) && node.layer === "ground")
         check(!obstacles.some((p) => pointInInterior(node.position, p)), `Outdoor node inside building ${node.id}`);
+      if (node.approachFor !== undefined) {
+        const footprint = overview.buildings.find(b => b.id === node.approachFor)?.polygon;
+        check(footprint && !node.gateId && node.layer === "ground" && node.name?.trim() &&
+          finitePoint(node.position) && pointInPolygon(node.position, footprint) &&
+          !pointInInterior(node.position, footprint), `Invalid outdoor approach ${node.id}`);
+      }
       if (node.gateId) {
         const gate = overview.gates.find((g) => g.id === node.gateId);
         check(gate && gate.position.every((p, i) => p === node.position[i]), `Invalid outdoor gate binding ${node.id}`);
@@ -534,6 +541,11 @@ export function validateSources(
       if (edge.distance !== undefined)
         check(Number.isFinite(edge.distance) && edge.distance > 0, `Invalid outdoor distance ${edge.from}`);
       if (!a || !b) continue;
+      if (edge.frontageOf !== undefined)
+        check(overview.buildings.some(building => building.id === edge.frontageOf) &&
+          a.layer === "ground" && b.layer === "ground" && edge.type === "outdoor" &&
+          [a, b].every(n => !n.approachFor || n.approachFor === edge.frontageOf),
+          `Invalid building frontage ${edge.from} -> ${edge.to}`);
       // A tunnel mouth can change map layers without changing walking elevation.
       const tunnelMouth = edge.type === "outdoor" && [a.layer, b.layer].includes("ground") &&
         [a.layer, b.layer].includes("underground") && finitePoint(a.position) && finitePoint(b.position) &&

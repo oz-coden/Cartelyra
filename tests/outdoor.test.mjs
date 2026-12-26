@@ -152,7 +152,14 @@ test("Overview renders outdoor route segments while indoor plans keep their own 
   const map = new FloorMap(document.getElementById("map-canvas"), campus, source.overview);
   const route = new RoutePlanner(campus).findPath("b3/f1/room-103", "b20/f1/room-113");
   map.setRoute(route); map.showOverview(true);
-  assert.equal(document.querySelectorAll(".map-outdoor-path").length, source.manifest.outdoor.edges.length);
+  const positions = new Map(source.manifest.outdoor.nodes.map(n => [n.id, n.position]));
+  const visible = source.manifest.outdoor.edges.filter(e =>
+    !e.blocked && e.access !== "staff" && positions.get(e.from).some((v,i) => v !== positions.get(e.to)[i]));
+  assert.equal(document.querySelectorAll(".map-outdoor-path").length, visible.length);
+  for (const path of document.querySelectorAll(".map-outdoor-path")) {
+    const [start, end] = path.getAttribute("points").split(" ");
+    assert.notEqual(start,end);
+  }
   assert.ok(document.querySelectorAll(".map-route").length > 0);
   assert.equal(document.querySelectorAll(".map-route-marker").length, 2);
   assert.match(document.querySelector("#map-canvas svg").getAttribute("aria-label"), /北が上/);

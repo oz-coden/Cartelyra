@@ -61,6 +61,7 @@ export function compileCampus(
         id: qualify(node.id), name: node.name, type: "outdoor",
         position: [node.position[0], 0, node.position[1]],
         overviewPosition: node.position, outdoorLayer: node.layer, gateId: node.gateId,
+        approachFor: node.approachFor,
       });
     for (const edge of outdoor.edges)
       edges.push({ ...edge, from: qualify(edge.from), to: qualify(edge.to) });

@@ -11,11 +11,10 @@ import type {
 import type { ScreenPoint } from "./SelectionPopover";
 import type { CampusOverview } from "../data/schema";
 import { displayFloors, displayPoint, nodeInScope, soloScope } from "../data/display.js";
-import { OVERVIEW_ROAD_WIDTH, overviewPoints, overviewBuildingLabel } from "../data/overview-layout.js";
+import { OVERVIEW_ROAD_WIDTH, overviewPoints, overviewBuildingLabel, overviewPaths } from "../data/overview-layout.js";
 import { MapViewport, type ViewBox } from "./MapViewport.js";
 import { bounds, worldToLocal } from "../data/geometry.js";
 import {
-  buildingCatalog,
   placeIndex,
   type BuildingEntry,
 } from "../data/places.js";
@@ -62,6 +61,8 @@ export class FloorMap {
   private result: RouteResult | null = null;
   private selected: string | null = null;
   private overviewMode = false;
+  private readonly outdoor: ReturnType<typeof overviewPaths>;
+  private readonly supportedBuildings: Set<string>;
   private readonly overviewLabels = new Map<string, ReturnType<typeof overviewBuildingLabel>>();
   private viewport = new MapViewport();
   private viewBox: ViewBox = this.viewport.fit;
@@ -84,6 +85,8 @@ export class FloorMap {
     private overview: CampusOverview,
     private places = placeIndex(campus, overview),
   ) {
+    this.outdoor = overviewPaths(campus.navigation);
+    this.supportedBuildings = new Set(campus.buildings.filter(b => b.floors.length).map(b => b.id));
     container.append(this.svg);
     this.setupPanZoom();
     if (typeof ResizeObserver !== "undefined") {
@@ -622,11 +625,12 @@ export class FloorMap {
     this.legend([
       ["平面図あり", "var(--building)"], ["フロア未登録", "var(--void)"],
       ["道路", "var(--road)", "solid"], ["通路", "var(--muted)", "dashed"],
+      ["建物沿いの通路", "var(--frontage)", "solid"],
       ["橋", "#398bca", "solid"], ["地下通路", "var(--tunnel)", "dotted"],
       ["階段・スロープ", "#d88220", "dashed"], ["案内ルート", "var(--route)", "solid"],
     ]);
     const caption = document.getElementById("map-caption")!;
-    caption.textContent = "建物を選ぶと平面図へ。";
+    caption.textContent = "建物を選ぶと平面図や建物前の案内へ。";
     if (this.overview.reference) {
       const attribution = document.createElement("a");
       attribution.textContent = `出典：${this.overview.reference.attribution.label}`;
@@ -650,31 +654,16 @@ export class FloorMap {
         "aria-hidden": "true",
       }));
     this.svg.append(roadLayer);
-    const outdoorNodes = new Map(this.campus.navigation.nodes.map((n) => [n.id, n]));
-    const tunnelDegrees = new Map<NavNode, number>();
-    for (const edge of this.campus.navigation.edges) {
-      const a = outdoorNodes.get(edge.from), b = outdoorNodes.get(edge.to);
-      if (a?.buildingId || b?.buildingId || !a?.overviewPosition || !b?.overviewPosition || edge.blocked) continue;
-      const underground = a.outdoorLayer === "underground" && b.outdoorLayer === "underground";
-      if (underground) {
-        // The two ends can be close to unrelated buildings. Mark their exact positions.
-        for (const node of [a, b]) tunnelDegrees.set(node, (tunnelDegrees.get(node) ?? 0) + 1);
-      }
-      const transition = ["stairs", "ramp", "elevator"].includes(edge.type);
-      const bridge = a.outdoorLayer === "bridge" && b.outdoorLayer === "bridge";
-      const style = transition ? " map-outdoor-transition" : bridge ? " map-outdoor-bridge"
-        : underground ? " map-outdoor-underground" : "";
+    for (const { a, b, start, end, kind, type } of this.outdoor.segments) {
       this.svg.append(element("polyline", {
-        points: points([a.overviewPosition, b.overviewPosition]),
-        class: `map-outdoor-path${style}`,
-        "data-from": a.id, "data-to": b.id, "data-edge-type": edge.type,
+        points: points([start, end]),
+        class: "map-outdoor-path" + (kind ? ` map-outdoor-${kind}` : ""),
+        "data-from": a.id, "data-to": b.id, "data-edge-type": type,
         "data-from-layer": a.outdoorLayer ?? "ground", "data-to-layer": b.outdoorLayer ?? "ground",
       }));
     }
-    const catalog = buildingCatalog(this.campus, this.overview);
     for (const building of this.overview.buildings) {
-      const supported = !!catalog.find((b) => b.id === building.id)?.data
-        ?.floors.length;
+      const supported = this.supportedBuildings.has(building.id);
       const group = element("g", {
         class: `map-campus-building${supported ? " supported" : ""}`,
       });
@@ -704,12 +693,18 @@ export class FloorMap {
       );
       this.svg.append(group);
     }
-    for (const [node, degree] of tunnelDegrees) {
-      if (degree !== 1) continue;
-      const [x, y] = node.overviewPosition!;
+    for (const [x, y] of this.outdoor.mouths)
       this.svg.append(element("circle", {
         cx: String(x), cy: String(y), r: "0.63", class: "map-tunnel-end", "pointer-events": "none",
       }));
+    for (const place of this.places.filter(p => p.kind === "approach")) {
+      const [x, y] = place.position;
+      const center = { cx: String(x), cy: String(y) };
+      const group = element("g", { class: "map-approach", "data-place": place.id });
+      group.append(element("circle", { ...center, r: "0.44", class: "map-approach-dot" }),
+        element("circle", { ...center, r: "1", class: "map-approach-hit", fill: "transparent" }));
+      this.interactive(group, `${place.name}（屋外）`, () => this.onPlaceSelect?.(place));
+      this.svg.append(group);
     }
     for (const gate of this.places.filter((p) => p.kind === "gate")) {
       const [x, z] = gate.position;

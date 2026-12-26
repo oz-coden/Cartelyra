@@ -577,3 +577,44 @@ test("map lookup reveals rooms and gates without replacing an existing route", a
     await server.close();
   }
 });
+
+test("opening an outdoor-only building offers its approaches without losing the current floor or map picking mode", async () => {
+  const { document, window, server } = await setup();
+  try {
+    const { CartelyraApp } = await server.ssrLoadModule("/src/main.ts");
+    new CartelyraApp();
+    const get = id => document.getElementById(id);
+    assert.match(get("route-reference-note").textContent, /現地確認済みの区間はまだありません/);
+    const dialog = get("approach-dialog");
+    dialog.showModal = () => { dialog.open = true; };
+    dialog.close = () => { dialog.open = false; };
+    const select = id => {
+      get("building-select").value = id;
+      get("building-select").dispatchEvent(new window.Event("change"));
+    };
+    select("b3");
+    select("b11");
+    assert.equal(dialog.open, true);
+    assert.equal(document.body.dataset.view, "floor");
+    assert.equal(get("building-select").value, "b3");
+    assert.equal(get("approach-options").children.length, 2);
+    get("approach-options").firstElementChild.click();
+    assert.equal(document.body.dataset.view, "campus");
+    assert.equal(dialog.open, false);
+    assert.match(get("tooltip-desc").textContent, /屋外.*建物前まで/);
+    get("allow-inferred").checked = true;
+    get("btn-tooltip-set-start").click();
+    get("btn-pick-dest").click();
+    click(window, document.querySelector('.map-campus-building[aria-label^="11号館"]'));
+    assert.equal(dialog.open, true);
+    get("approach-options").lastElementChild.click();
+    assert.match(get("input-start").value, /地下通路側/);
+    assert.match(get("input-dest").value, /正門側/);
+    assert.equal(get("route-confidence").textContent.match(/建物前まで/g).length, 1);
+    assert.equal(get("room-tooltip").classList.contains("hidden"), true);
+    click(window, document.querySelector('[data-place="campus/outdoor/b11-east-approach"]'));
+    assert.equal(get("tooltip-title").textContent, "11号館前（正門側）");
+  } finally {
+    await server.close();
+  }
+});

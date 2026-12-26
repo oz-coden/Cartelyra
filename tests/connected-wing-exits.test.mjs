@@ -92,11 +92,14 @@ test('the Main Gate route uses the Building 1/31 gap and the tunnel never joins 
   const tunnel=source.manifest.outdoor.nodes.filter(n=>n.layer==='underground');assert.equal(tunnel.length,2);
   const mouth=finder.findPath(out('b1-b8-junction'),out('b8-tunnel-mouth'));assert.equal(mouth.verticalMovements.unmeasured,0);
   const closed=structuredClone(data);closed.navigation.edges.find(e=>e.from===out('b1-b8-junction')&&e.to===out('b8-tunnel-mouth')).blocked=true;
+  const throughSouth = new RoutePlanner(closed).findPath(out('b8-tunnel-b11-side'),out('main-gate'));
+  assert.ok(throughSouth.pathNodes.some(n => n.id === out('b11-tunnel-exit')));
+  closed.navigation.edges.find(e => e.to === out('b11-tunnel-exit')).blocked = true;
   assert.equal(new RoutePlanner(closed).findPath(out('b8-tunnel-b11-side'),out('main-gate')),null);
   assert.ok(!source.manifest.outdoor.links.some(l=>l.to.startsWith('b11/')||l.to.startsWith('b31/')));
 });
 
-test('the underground line runs from the 1/8 junction to the west edge of 11 and clears 25', async () => {
+test('the underground line runs from the 1/8 junction southeast to the walkway north of 11 and clears 25', async () => {
   const {document,window}=parseHTML(await readFile(new URL('../index.html',import.meta.url),'utf8'));
   globalThis.document=document;globalThis.window=window;
   new FloorMap(document.getElementById('map-canvas'),data,source.overview).showOverview(true);
@@ -108,13 +111,49 @@ test('the underground line runs from the 1/8 junction to the west edge of 11 and
   const footprint=id=>source.overview.buildings.find(b=>b.id===id).polygon;
   assert.deepEqual(start,finder.getNode(out('b1-b8-junction')).overviewPosition);
   assert.ok(start[0]>footprint('b8')[2][0] && start[0]<footprint('b1')[3][0]);
-  const west=footprint('b11');
-  assert.deepEqual(end,west[0].map((value,i)=>(value+west[3][i])/2));
+  assert.deepEqual(end,[75,57]);
+  assert.deepEqual(end,finder.getNode(out('b11-tunnel-exit')).overviewPosition);
+  assert.ok(end[0]>start[0] && end[1]<footprint('b11')[0][1]);
+  assert.equal(document.querySelectorAll('.map-outdoor-frontage').length,7);
+  assert.equal(document.querySelectorAll('.map-approach').length,2);
   assert.ok(segmentIsWalkable(start,end,[[0,0],[120,0],[120,100],[0,100]],[footprint('b25')]));
   for (const mode of ['shortest','accessible','indoor','stairs']) {
     const r=finder.findPath(out('b8-south-path'),out('b1-south-west-path'),mode);
     assert.equal(r.totalDistance,6);
     assert.deepEqual(r.pathNodes.map(n=>n.id),['b8-south-path','b1-b8-junction','b1-south-west-path'].map(out));
+  }
+});
+
+test('11 has two searchable outdoor destinations, with gate and tunnel routes in both directions', () => {
+  const places = placeIndex(data, source.overview);
+  const hits = searchPlaces(places, '１１号館');
+  assert.deepEqual(hits.map(p => p.name).sort(), ['11号館前（地下通路側）', '11号館前（正門側）'].sort());
+  assert.ok(!data.buildings.some(b => b.id === 'b11'));
+  assert.equal(searchPlaces(places, '正門')[0].kind, 'gate');
+  for (const [side, label, position] of [['east', '正門', [86.875,61.25]], ['west','地下通路',[76.125,58.5625]]]) {
+    const point = out(`b11-${side}-approach`);
+    const [p] = searchPlaces(places, `11号館 ${label}`);
+    assert.equal(p.kind,'approach');
+    assert.equal(p.nodeId,point);
+    assert.deepEqual(p.position,position);
+    assert.equal(p.scope,'campus');
+    assert.equal(p.buildingId,undefined);
+    assert.equal(finder.getNode(point).floor,undefined);
+    for (const start of ['main-gate','b1-b8-junction']) {
+      for (const [from,to] of [[out(start),point],[point,out(start)]]) {
+        assert.equal(finder.findPath(from,to,'shortest',false),null);
+        for (const mode of ['shortest','indoor','stairs','accessible']) {
+          const route = finder.findPath(from,to,mode);
+          assert.ok(route.pathNodes.every(n=>!n.buildingId));
+          assert.equal(route.pathNodes.some(n=>n.outdoorLayer==='underground'),start!=='main-gate');
+          assert.equal(route.steps.at(-1).nodeId,to);
+          assert.equal(route.steps[0].nodeId,from);
+          assert.ok(route.steps.some(s=>s.nodeId===out(`b11-${side}-fork`)));
+          assert.ok(route.steps.every(s=>!s.nodeId.includes('b11-north-')));
+          assert.ok(route.inferredConnections>0);
+        }
+      }
+    }
   }
 });
 
@@ -124,6 +163,10 @@ test('authoring rejects false stair accessibility, interior walking exits and no
     s=>{s.manifest.outdoor.links.find(l=>l.to==='b8/f2/entrance-south-landing').to='b8/f2/stairs-south';},
     s=>{s.manifest.outdoor.nodes.find(n=>n.id==='b8-tunnel-mouth').position[0]+=.5;},
     s=>{s.manifest.outdoor.nodes.find(n=>n.id==='b8-tunnel-mouth').layer='bridge';},
+    s=>{s.manifest.outdoor.nodes.find(n=>n.approachFor).approachFor='b25';},
+    s=>{s.manifest.outdoor.nodes.find(n=>n.approachFor).position[1]-=.25;},
+    s=>{s.manifest.outdoor.edges.find(e=>e.frontageOf).frontageOf='missing';},
+    s=>{s.manifest.outdoor.edges.find(e=>e.to==='b8-tunnel-b11-side').frontageOf='b11';},
   ]){const bad=structuredClone(source);mutate(bad);assert.ok(validate(bad).length);}
 });
 

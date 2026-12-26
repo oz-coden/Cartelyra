@@ -5,10 +5,16 @@ import { edgeCover, type Traversal } from "./RoutePolicy.js";
 export class RouteBuilder {
   private floorNames = new Map<string, string>();
   private nodeNames: Map<string, string>;
+  private outdoorDegree = new Map<string, number>();
   private outdoorLayers: Map<string, string | undefined>;
   constructor(private data: CampusData) {
     this.nodeNames = new Map(data.navigation.nodes.map(n => [n.id, n.name]));
     this.outdoorLayers = new Map(data.navigation.nodes.map(n => [n.id, n.outdoorLayer]));
+    for (const edge of data.navigation.edges) {
+      if (edge.blocked || edge.access === "staff") continue;
+      for (const id of [edge.from, edge.to]) if (this.outdoorLayers.get(id))
+        this.outdoorDegree.set(id, (this.outdoorDegree.get(id) ?? 0) + 1);
+    }
     for (const b of data.buildings) for (const f of b.floors)
       this.floorNames.set(`${b.id}/${f.level}`, `${b.name} ${f.label}`);
   }
@@ -64,7 +70,11 @@ export class RouteBuilder {
       if (this.outdoorLayers.get(a.nodeId) !== this.outdoorLayers.get(b.nodeId) || this.outdoorLayers.get(b.nodeId) !== this.outdoorLayers.get(c.nodeId)) return false;
       const ab = [b.position[0] - a.position[0], b.position[2] - a.position[2]], bc = [c.position[0] - b.position[0], c.position[2] - b.position[2]];
       const length = Math.hypot(...ab) * Math.hypot(...bc);
-      return length > 1e-8 && (ab[0] * bc[0] + ab[1] * bc[1]) / length > .995;
+      const frontage = links[i - 1].edge.frontageOf;
+      const alongBuilding = frontage && frontage === links[i].edge.frontageOf;
+      // Keep each choice of approach. Gentle bends between the forks need no new instruction.
+      if (alongBuilding && this.outdoorDegree.get(b.nodeId) !== 2) return false;
+      return length > 1e-8 && (ab[0] * bc[0] + ab[1] * bc[1]) / length > (alongBuilding ? .94 : .995);
     };
     for (let i = 1; i < steps.length; i++) {
       let end = i, distance = steps[i].distance;

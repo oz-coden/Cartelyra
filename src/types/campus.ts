@@ -41,7 +41,7 @@ export interface FloorFeature {
 }
 
 export type PlaceKind =
-  "room" | "restroom" | "elevator" | "stairs" | "aed" | "entrance" | "gate";
+  "room" | "restroom" | "elevator" | "stairs" | "aed" | "entrance" | "gate" | "approach";
 interface PlaceBase {
   id: string;
   name: string;
@@ -59,20 +59,22 @@ interface PlaceBase {
 }
 export interface BuildingPlace extends PlaceBase {
   scope: "building";
-  kind: Exclude<PlaceKind, "gate">;
+  kind: Exclude<PlaceKind, "gate" | "approach">;
   buildingId: string;
   floorLevel: number;
   floorLabel: string;
   buildingName: string;
 }
-export interface CampusPlace extends PlaceBase {
+interface OutdoorPlace extends PlaceBase {
   scope: "campus";
-  kind: "gate";
   buildingId?: undefined;
   floorLevel?: undefined;
   floorLabel?: undefined;
-  buildingName?: undefined;
 }
+export type CampusPlace = OutdoorPlace & (
+  | { kind: "gate"; buildingName?: undefined }
+  | { kind: "approach"; approachFor: string; buildingName: string; nodeId: string }
+);
 export type Place = BuildingPlace | CampusPlace;
 
 export interface RoomBox {
@@ -153,6 +155,7 @@ export interface NavNode {
   overviewPosition?: Point2; // Campus diagram frame, independent of indoor 3D coordinates.
   outdoorLayer?: "ground" | "bridge" | "underground";
   gateId?: string;
+  approachFor?: string; // Overview building served from outside. Never an indoor location.
   type: NavNodeType;
   isPreset?: boolean;
 }
@@ -160,6 +163,7 @@ export interface NavNode {
 export type NavEdgeType = "walk" | "stairs" | "ramp" | "elevator" | "bridge" | "outdoor";
 
 export interface NavEdge {
+  frontageOf?: string; // Ground walkway along a building, independent of routing costs.
   accessFor?: string; // Building served by an access spur.
   throughPenalty?: number; // Extra reference cost when neither endpoint belongs to accessFor.
   access?: "public" | "staff"; // Staff-only links are retained but excluded from public guidance.
