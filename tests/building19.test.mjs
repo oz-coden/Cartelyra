@@ -9,13 +9,13 @@ import { validateSources } from '../.checks/data/validate.js';
 import { auditGeometry } from '../.checks/data/audit.js';
 import { placeIndex, searchPlaces, buildingCatalog } from '../.checks/data/places.js';
 import { FloorMap } from '../.checks/ui/FloorMap.js';
-import { AStarPathfinder } from '../.checks/pathfinding/AStar.js';
+import { RoutePlanner } from '../.checks/pathfinding/RoutePlanner.js';
 
 const source=await readData(), data=compileCampus(source.manifest,source.buildings,source.floors);
 const floors=source.floors.filter(f=>f.buildingId==='b19');
 const building=data.buildings.find(b=>b.id==='b19');
 const places=placeIndex(data).filter(p=>p.buildingId==='b19');
-const finder=new AStarPathfinder(data);
+const finder=new RoutePlanner(data);
 const validate=(s=source)=>validateSources(s.manifest,s.buildings,s.floors,s.sources,s.overview);
 
 test('Building 19 registers four floors, 48 areas and ten WCs without filling absent room numbers',()=>{

@@ -11,7 +11,7 @@ import {auditConnections} from '../.checks/data/audit.js';
 import {buildingCatalog} from '../.checks/data/places.js';
 import {LocationState} from '../.checks/ui/LocationState.js';
 import {FloorMap} from '../.checks/ui/FloorMap.js';
-import {AStarPathfinder} from '../.checks/pathfinding/AStar.js';
+import {RoutePlanner} from '../.checks/pathfinding/RoutePlanner.js';
 const compile=s=>compileCampus(s.manifest,s.buildings,s.floors);
 const validate=s=>validateSources(s.manifest,s.buildings,s.floors,s.sources,s.overview);
 
@@ -35,7 +35,7 @@ test('connected display levels retain distinct building floor numbers and permit
   state.selectBuilding('c');state.selectFloor(-1);assert.equal(state.scope.levelId,'lower');
   state.grouped=false;assert.equal(state.scope.key,'c');assert.equal(state.scope.floors.length,1);
   state.grouped=true;assert.equal(state.scope.key,'connected');
-  const r=new AStarPathfinder(data).findPath('a/lower/room','c/lower/room');
+  const r=new RoutePlanner(data).findPath('a/lower/room','c/lower/room');
   assert.ok(r);assert.equal(r.floorChanges,0);assert.equal(r.verticalMovements.unmeasured,0);
   assert.ok(r.steps.some(s=>s.instruction.includes('屋根付き連絡通路')));
   assert.ok(r.steps.some(s=>s.instruction.includes('B1')));
@@ -51,7 +51,7 @@ test('group membership cannot invent a route, and incomplete mappings or ambiguo
   check(s=>s.manifest.viewGroups.push({...s.manifest.viewGroups[0],id:'other'}),/multiple view groups/);
   const closed=structuredClone(original);closed.manifest.connections=closed.manifest.connections.filter(e=>!e.from.startsWith('b/'));
   const data=compile(closed);
-  assert.equal(new AStarPathfinder(data).findPath('a/lower/room','c/lower/room'),null);
+  assert.equal(new RoutePlanner(data).findPath('a/lower/room','c/lower/room'),null);
   assert.ok(auditConnections(data).some(f=>f.code==='view-group-disconnected'));
   const heights=structuredClone(original);heights.buildings[1].origin[1]=4;
   assert.ok(auditConnections(compile(heights)).some(f=>f.code==='view-level-height'));
@@ -76,7 +76,7 @@ test('group SVG composes floor transforms, connected route segments and foregrou
   const second=document.querySelector('[data-place="b-0"]');second.dispatchEvent(new window.Event('focus'));
   assert.ok(document.querySelector('.map-focus-outline'));assert.ok(document.querySelector('.map-selection-outline'));
   second.dispatchEvent(new window.Event('blur'));assert.equal(document.querySelector('.map-focus-outline'),null);
-  map.setRoute(new AStarPathfinder(data).findPath('a/lower/room','c/lower/room'));
+  map.setRoute(new RoutePlanner(data).findPath('a/lower/room','c/lower/room'));
   assert.ok(document.querySelectorAll('.map-route').length>=2);
   map.selectPlace(null);assert.equal(document.querySelector('.map-selection-outline'),null);
 });
@@ -148,7 +148,7 @@ test('a connection to another display level has a transfer marker even at a corr
   const data=compile(s),state=new LocationState(buildingCatalog(data,s.overview),data.viewGroups);
   const map=new FloorMap(document.getElementById('map-canvas'),data,s.overview);
   map.setLocation(state.building,state.floor,state.scope);
-  const route=new AStarPathfinder(data).findPath('a/lower/room','b/upper/room');assert.ok(route);
+  const route=new RoutePlanner(data).findPath('a/lower/room','b/upper/room');assert.ok(route);
   map.setRoute(route);
   let transfer=document.querySelector('.map-route-marker.transfer');assert.ok(transfer);
   assert.equal(transfer.getAttribute('cx'),'20');assert.equal(transfer.getAttribute('cy'),'10');

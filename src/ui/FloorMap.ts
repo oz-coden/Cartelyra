@@ -42,7 +42,6 @@ export class FloorMap {
   private layer: SVGElement = this.svg;
   private focused: string | null = null;
   private emphasis = element("g", { class: "map-emphasis", "pointer-events": "none", "aria-hidden": "true" });
-  private places: Place[];
   private result: RouteResult | null = null;
   private selected: string | null = null;
   private overviewMode = false;
@@ -62,8 +61,8 @@ export class FloorMap {
     container: HTMLElement,
     private campus: CampusData,
     private overview: CampusOverview,
+    private places = placeIndex(campus, overview),
   ) {
-    this.places = placeIndex(campus, overview);
     container.append(this.svg);
     this.setupPanZoom();
   }

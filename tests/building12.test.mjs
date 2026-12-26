@@ -10,7 +10,7 @@ import {pointInPolygon,pointInInterior,segmentIsWalkable} from '../.checks/data/
 import {buildingCatalog,placeIndex,searchPlaces} from '../.checks/data/places.js';
 import {LocationState} from '../.checks/ui/LocationState.js';
 import {FloorMap} from '../.checks/ui/FloorMap.js';
-import {AStarPathfinder} from '../.checks/pathfinding/AStar.js';
+import {RoutePlanner} from '../.checks/pathfinding/RoutePlanner.js';
 const s=await readData(),data=compileCampus(s.manifest,s.buildings,s.floors),building=data.buildings.find(b=>b.id==='b12');
 const floors=s.floors.filter(f=>f.buildingId==='b12'),places=placeIndex(data).filter(p=>p.buildingId==='b12');
 
@@ -29,7 +29,7 @@ test('Building 12 preserves all photographed identifiers, WC genders and a limit
   assert.ok(data.navigation.nodes.some(n=>n.buildingId==='b12'&&n.floor===3));
   assert.equal(s.buildings.find(b=>b.id==='b12').connections.length,4);
   assert.equal(s.manifest.outdoor.links.filter(e=>e.to.startsWith('b12/')).length,2);
-  const finder=new AStarPathfinder(data);
+  const finder=new RoutePlanner(data);
   for(const p of places)if(!p.nodeId)for(const mode of ['shortest','accessible','indoor','stairs'])assert.equal(finder.findPath('campus/outdoor/west-gate',p.id,mode),null);
   assert.ok(finder.findPath('campus/outdoor/west-gate','b12/f1/room-16'));
   assert.equal(finder.findPath('campus/outdoor/west-gate','b12/f1/room-16','accessible'),null);
@@ -58,7 +58,7 @@ test('the lower 12-16 entrance stays on the floor boundary and connects indoor g
   assert.ok(pointInPolygon(endpoint.position,feature.polygon));
   assert.ok(pointInPolygon(endpoint.position,first.outline)&&!pointInInterior(endpoint.position,first.outline));
   assert.ok(feature.polygon.every(p=>pointInPolygon(p,room.polygon)));
-  const finder=new AStarPathfinder(data),door='b12/f1/entrance-provisional';
+  const finder=new RoutePlanner(data),door='b12/f1/entrance-provisional';
   const local=node=>[node.position[0]-building.origin[0],node.position[2]-building.origin[2]];
   const inside=finder.findPath('b12/f1/room-16',door);assert.ok(inside);
   assert.deepEqual(local(inside.pathNodes.at(-1)),endpoint.position);

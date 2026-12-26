@@ -2,12 +2,13 @@ import type { Place, RouteFilterType, RouteResult } from "../types/campus";
 import {
   placeContext,
   placeDisplayName,
-  searchPlaces,
+  PlaceSearch,
 } from "../data/places.js";
 
 import { SelectionState } from "./SelectionState.js";
 import type { EndpointTarget as Target } from "./SelectionState.js";
 export class SearchPanel {
+  private readonly index: PlaceSearch;
   private selected: Record<Target, { id: string; name: string } | null> = {
     start: null,
     dest: null,
@@ -30,9 +31,10 @@ export class SearchPanel {
   public onPlaceFocus: ((place: Place) => void) | null = null;
   public onPickModeToggle: ((target: Target | "none") => void) | null = null;
   constructor(
-    private places: Place[],
+    places: Place[],
     private selection = new SelectionState(),
   ) {
+    this.index = new PlaceSearch(places);
     for (const target of ["start", "dest"] as const) {
       const input = this.input(target),
         suggestions = this.suggestions(target);
@@ -54,7 +56,9 @@ export class SearchPanel {
           this.renderSuggestions(target);
       });
       input.addEventListener("keydown", (e) => {
+        if (e.isComposing || e.keyCode === 229) return;
         if (e.key === "Escape") {
+          if (!suggestions.classList.contains("hidden")) { e.preventDefault(); e.stopPropagation(); }
           close();
           this.setPick("none");
           return;
@@ -77,6 +81,7 @@ export class SearchPanel {
             r.setAttribute("aria-selected", String(i === active));
           });
           input.setAttribute("aria-activedescendant", rows[active].id);
+          rows[active].scrollIntoView?.({ block: "nearest" });
         } else if (e.key === "Enter") {
           e.preventDefault();
           rows[Math.max(0, active)].click();
@@ -150,8 +155,7 @@ export class SearchPanel {
       input = this.input(target);
     container.replaceChildren();
     input.removeAttribute("aria-activedescendant");
-    const matches = searchPlaces(
-      this.places,
+    const matches = this.index.find(
       input.value,
       this.buildingId,
       this.floorLevel,

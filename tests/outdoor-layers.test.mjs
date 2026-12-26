@@ -6,19 +6,19 @@ import {readData} from '../scripts/read-data.mjs';
 import {compileCampus} from '../.checks/data/compile.js';
 import {validateSources} from '../.checks/data/validate.js';
 import {minimumFloorChanges,auditConnections} from '../.checks/data/audit.js';
-import {AStarPathfinder} from '../.checks/pathfinding/AStar.js';
+import {RoutePlanner} from '../.checks/pathfinding/RoutePlanner.js';
 import {FloorMap} from '../.checks/ui/FloorMap.js';
 import {SearchPanel} from '../.checks/ui/SearchPanel.js';
 import {StepGuide} from '../.checks/ui/StepGuide.js';
 const source=await readData(),compile=s=>compileCampus(s.manifest,s.buildings,s.floors),data=compile(source);
 const id=s=>`campus/outdoor/${s}`;
-const route=(a,b,mode='shortest',d=data)=>new AStarPathfinder(d).findPath(id(a),b.startsWith('b23/')?b:id(b),mode);
+const route=(a,b,mode='shortest',d=data)=>new RoutePlanner(d).findPath(id(a),b.startsWith('b23/')?b:id(b),mode);
 const disable=(d,a,b)=>{const e=d.navigation.edges.find(e=>e.from===id(a)&&e.to===id(b));assert.ok(e);e.blocked=true;};
 
 test('Building 23 has two ground approaches with stair-free gate alternatives and no inferred shortcuts through buildings',()=>{
   assert.deepEqual(validateSources(source.manifest,source.buildings,source.floors,source.sources,source.overview),[]);
   for(const entrance of ['entrance-left','entrance-right'])for(const gate of ['east-gate','new-east-gate','west-gate'])for(const mode of ['shortest','accessible','indoor','stairs']){
-    const a=id(gate),b=`b23/f1/${entrance}`,finder=new AStarPathfinder(data);
+    const a=id(gate),b=`b23/f1/${entrance}`,finder=new RoutePlanner(data);
     for(const [from,to]of[[a,b],[b,a]]){
       const r=finder.findPath(from,to,mode);assert.ok(r,`${from} -> ${to} ${mode}`);
       if(mode==='accessible'){
@@ -74,7 +74,7 @@ test('the 12/17-side stairs prevent treating the whole bridge route as stair-fre
 });
 
 test('East Gate reaches Building 3 along the east side of Building 2 in both directions',()=>{
-  const finder=new AStarPathfinder(data);
+  const finder=new RoutePlanner(data);
   for(const mode of ['shortest','accessible','indoor','stairs'])for(const [a,b]of[[id('east-gate'),'b3/f1/entrance-south'],['b3/f1/entrance-south',id('east-gate')]]){
     const r=finder.findPath(a,b,mode);assert.ok(r);
     assert.ok(r.pathNodes.some(n=>n.id===id('b2-east-path')));
@@ -99,7 +99,7 @@ test('context roads are landmarks only and cannot create walkable graph connecti
 });
 
 test('the Building 19 shop approach reaches the 17/12 bridge corner by explicit stairs, with a ramp detour for stair avoidance',()=>{
-  const start='b19/f1/entrance-shop',end=id('bridge-b12-corner'),foot=id('b19-bridge-stair-foot'),finder=new AStarPathfinder(data);
+  const start='b19/f1/entrance-shop',end=id('bridge-b12-corner'),foot=id('b19-bridge-stair-foot'),finder=new RoutePlanner(data);
   for(const mode of ['shortest','indoor','stairs'])for(const [a,b]of[[start,end],[end,start]]){
     const r=finder.findPath(a,b,mode);assert.ok(r);
     assert.ok(r.pathNodes.some(n=>n.id===foot));
@@ -115,8 +115,8 @@ test('the Building 19 shop approach reaches the 17/12 bridge corner by explicit 
   assert.ok(!accessible.pathNodes.some(n=>n.id===foot));
   assert.equal(accessible.verticalMovements.ramps,1);
   const closed=structuredClone(data);disable(closed,'bridge-ramp-foot','bridge-b6-landing');
-  assert.equal(new AStarPathfinder(closed).findPath(start,end,'accessible'),null);
-  assert.ok(new AStarPathfinder(closed).findPath(start,end).pathNodes.some(n=>n.id===foot));
+  assert.equal(new RoutePlanner(closed).findPath(start,end,'accessible'),null);
+  assert.ok(new RoutePlanner(closed).findPath(start,end).pathNodes.some(n=>n.id===foot));
   const stair=source.manifest.outdoor.edges.find(e=>e.from==='b19-bridge-stair-foot'&&e.to==='bridge-b12-corner');
   assert.equal(stair.type,'stairs');assert.equal(stair.isAccessible,false);assert.equal(stair.verification,'inferred');assert.equal(stair.floorChanges,undefined);
 });

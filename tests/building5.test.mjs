@@ -5,14 +5,14 @@ import { readData } from "../scripts/read-data.mjs";
 import { compileCampus } from "../.checks/data/compile.js";
 import { placeIndex, searchPlaces } from "../.checks/data/places.js";
 import { validateSources } from "../.checks/data/validate.js";
-import { AStarPathfinder } from "../.checks/pathfinding/AStar.js";
+import { RoutePlanner } from "../.checks/pathfinding/RoutePlanner.js";
 import { pointInPolygon, pointInInterior } from "../.checks/data/geometry.js";
 
 const source = await readData();
 const campus = compileCampus(source.manifest, source.buildings, source.floors);
 const building = campus.buildings.find((b) => b.id === "b5");
 const places = placeIndex(campus, source.overview).filter((p) => p.buildingId === "b5");
-const finder = new AStarPathfinder(campus);
+const finder = new RoutePlanner(campus);
 
 test("Building 5 preserves four floors, numbered subrooms, WC types and generic office names", () => {
   assert.deepEqual(validateSources(source.manifest, source.buildings, source.floors, source.sources, source.overview), []);

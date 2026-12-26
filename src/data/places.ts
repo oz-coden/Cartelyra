@@ -148,45 +148,45 @@ export const placeRouteNotice = (place: Place) =>
     : "";
 export const normalizeSearch = (value: string) =>
   value.normalize("NFKC").replace(/[−–—]/g, "-").replace(/エレベーター?/g, "EV").trim().toLowerCase();
-export function searchPlaces(
-  places: Place[],
-  query: string,
-  buildingId?: string,
-  floorLevel?: number,
-): Place[] {
-  const terms = normalizeSearch(query).split(/\s+/).filter(Boolean);
-  if (!terms.length) return [];
-  const exactQuery = terms.join(" ");
-  const exactMatch = (place: Place) =>
-    [place.name, ...place.aliases].some(value => normalizeSearch(value) === exactQuery) ||
-    !!place.roomId && terms.includes(normalizeSearch(place.roomId));
-  return places
-    .filter((place) => {
-      const text = normalizeSearch(
-        [
-          place.name,
-          place.buildingName,
-          place.floorLabel,
-          ...place.aliases,
-        ].join(" "),
-      );
-      return terms.every((term) => {
-        if (/^\d+号館$/.test(term))
-          return normalizeSearch(place.buildingName ?? "") === term;
-        if (/^b?\d+f$/.test(term))
-          return normalizeSearch(place.floorLabel ?? "") === term;
-        return text.includes(term);
-      });
-    })
-    .sort((a, b) => {
-      const rank = (p: Place) =>
-        (p.buildingId === buildingId ? 0 : 4) +
-        (p.floorLevel === floorLevel ? 0 : 2) +
-        (p.nodeId ? 0 : 1);
-      return (
-        Number(exactMatch(b)) - Number(exactMatch(a)) ||
-        rank(a) - rank(b) ||
-        a.name.localeCompare(b.name, "ja", { numeric: true })
-      );
-    });
+
+const byName = new Intl.Collator("ja", { numeric: true });
+
+function indexPlace(place: Place) {
+  const names = [place.name, ...place.aliases].map(normalizeSearch);
+  const building = normalizeSearch(place.buildingName ?? "");
+  const floor = normalizeSearch(place.floorLabel ?? "");
+  return { place, names, building, floor, room: normalizeSearch(place.roomId ?? ""),
+    text: [names[0], building, floor, ...names.slice(1)].join(" ") };
+}
+
+/** Names and aliases are immutable. Context is evaluated separately on every query. */
+export class PlaceSearch {
+  private readonly entries: ReturnType<typeof indexPlace>[];
+  constructor(places: Place[]) {
+    this.entries = places.map(indexPlace);
+  }
+
+  find(query: string, buildingId?: string, floorLevel?: number): Place[] {
+    const terms = normalizeSearch(query).split(/\s+/).filter(Boolean);
+    if (!terms.length) return [];
+    const exact = terms.join(" ");
+    const fields = terms.map(term => ({
+      term, field: /^\d+号館$/.test(term) ? "building" : /^b?\d+f$/.test(term) ? "floor" : "text",
+    } as const));
+    const results: { place: Place; rank: number }[] = [];
+    for (const entry of this.entries) {
+      if (!fields.every(({ term, field }) => field === "text" ? entry.text.includes(term) : entry[field] === term)) continue;
+      const { place } = entry;
+      const match = entry.names.includes(exact) || terms.includes(entry.room);
+      const rank = (match ? 0 : 8) + (place.buildingId === buildingId ? 0 : 4) +
+        (place.floorLevel === floorLevel ? 0 : 2) + (place.nodeId ? 0 : 1);
+      results.push({ place, rank });
+    }
+    results.sort((a, b) => a.rank - b.rank || byName.compare(a.place.name, b.place.name));
+    return results.map(r => r.place);
+  }
+}
+
+export function searchPlaces(places: Place[], query: string, buildingId?: string, floorLevel?: number) {
+  return new PlaceSearch(places).find(query, buildingId, floorLevel);
 }

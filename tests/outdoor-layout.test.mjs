@@ -4,12 +4,12 @@ import {readFile} from 'node:fs/promises';
 import {parseHTML} from 'linkedom';
 import {readData} from '../scripts/read-data.mjs';
 import {compileCampus} from '../.checks/data/compile.js';
-import {AStarPathfinder} from '../.checks/pathfinding/AStar.js';
+import {RoutePlanner} from '../.checks/pathfinding/RoutePlanner.js';
 import {FloorMap} from '../.checks/ui/FloorMap.js';
 import {segmentIntersections} from '../.checks/data/geometry.js';
 
 const source=await readData(),data=compileCampus(source.manifest,source.buildings,source.floors);
-const finder=new AStarPathfinder(data),out=id=>`campus/outdoor/${id}`;
+const finder=new RoutePlanner(data),out=id=>`campus/outdoor/${id}`;
 
 function assertStraight(points) {
   const a=points[0],b=points.at(-1),dx=b[0]-a[0],dy=b[1]-a[1],length=Math.hypot(dx,dy);
@@ -41,7 +41,7 @@ test('the Building 3 to West Gate axis stays straight and never uses the Buildin
 test('closing the Building 5 access spur leaves through routes and the courtyard approach available',()=>{
   const closed=structuredClone(data);
   for (const edge of closed.navigation.edges) if ([edge.from,edge.to].includes(out('b5-stair-foot'))) edge.blocked=true;
-  const pf=new AStarPathfinder(closed);
+  const pf=new RoutePlanner(closed);
   for (const mode of ['shortest','accessible','indoor','stairs']) for (const [a,b] of [['b3/f1/room-103','b20/f1/room-113'],['b7/f2/room-21','b8/f2/room-20']]) for (const [from,to] of [[a,b],[b,a]]) {
     const before=finder.findPath(from,to,mode),after=pf.findPath(from,to,mode);
     assert.equal(!!after,!!before);
@@ -102,7 +102,7 @@ test('Building 1 parallel entrance approaches have separate junctions and remain
   const positions=new Map(data.navigation.nodes.map(n=>[n.id,n.overviewPosition]));
   assertStraight(['b2-west-turn','b1-b2-approach-left','b1-b2-approach-right','b1-b2-east'].map(id=>positions.get(out(id))));
   const closed=structuredClone(data);closed.navigation.edges.find(e=>e.from===out('b1-b2-approach-left')&&e.to===out('b1-b2-door-left')).blocked=true;
-  const pf=new AStarPathfinder(closed),a=out('b2-west-turn'),b=out('b1-b2-east');
+  const pf=new RoutePlanner(closed),a=out('b2-west-turn'),b=out('b1-b2-east');
   assert.deepEqual(pf.findPath(a,b,'accessible').pathNodes,finder.findPath(a,b,'accessible').pathNodes);
   assert.ok(pf.findPath(out('b1-b2-approach-right'),'b1/f1/entry-top-right','accessible'));
 });
@@ -120,7 +120,7 @@ test('the Building 1 west path joins the southern path to the Building 2 southwe
     assert.ok(onward.pathNodes.every(n=>!n.buildingId&&n.outdoorLayer==='ground'));
   }
   const closed=structuredClone(data);closed.navigation.edges.find(e=>e.from===north&&e.to===south).blocked=true;
-  const detour=new AStarPathfinder(closed).findPath(south,north,'accessible');assert.ok(detour);
+  const detour=new RoutePlanner(closed).findPath(south,north,'accessible');assert.ok(detour);
   assert.ok(detour.pathNodes.some(n=>n.id===out('b1-b2-east')));
   assert.ok(detour.routingCost>finder.findPath(south,north,'accessible').routingCost);
   const {document,window}=parseHTML(await readFile(new URL('../index.html',import.meta.url),'utf8'));globalThis.document=document;globalThis.window=window;

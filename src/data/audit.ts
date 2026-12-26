@@ -2,7 +2,7 @@ import type { CampusData, NavEdge, Place, Point2, RouteFilterType } from "../typ
 import type { FloorSource } from "./schema";
 import { polygonArea, polygonOverlapArea, segmentIntersections } from "./geometry.js";
 import { placeIndex } from "./places.js";
-import { AStarPathfinder } from "../pathfinding/AStar.js";
+import { RoutePlanner } from "../pathfinding/RoutePlanner.js";
 
 export interface AuditFinding {
   code: "room-contained" | "room-overlap" | "room-coincident" | "unjoined-junction" |
@@ -137,7 +137,7 @@ export function minimumFloorChanges(data: CampusData, start: string, mode: Route
 }
 
 export function auditRoutes(data: CampusData, mode: RouteFilterType = "shortest") {
-  const findings: AuditFinding[] = [], finder = new AStarPathfinder(data);
+  const findings: AuditFinding[] = [], finder = new RoutePlanner(data);
   const rooms = placeIndex(data).filter(p => p.kind === "room" && p.nodeId);
   const directed = data.navigation.edges.some(e => e.bidirectional === false);
   let checkedPairs = 0;

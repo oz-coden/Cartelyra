@@ -6,7 +6,7 @@ import { readData } from "../scripts/read-data.mjs";
 import { compileCampus } from "../.checks/data/compile.js";
 import { validateSources } from "../.checks/data/validate.js";
 import { placeIndex, buildingCatalog } from "../.checks/data/places.js";
-import { AStarPathfinder } from "../.checks/pathfinding/AStar.js";
+import { RoutePlanner } from "../.checks/pathfinding/RoutePlanner.js";
 import { FloorMap } from "../.checks/ui/FloorMap.js";
 import { SearchPanel } from "../.checks/ui/SearchPanel.js";
 const source = await readData();
@@ -17,7 +17,7 @@ const campus = compile(source), places = placeIndex(campus, source.overview);
 test("Building 3 has distinct Building 8/New East Gate-facing entrances and reaches Building 20 via West Gate", () => {
   const entries = places.filter((p) => p.buildingId === "b3" && p.kind === "entrance");
   assert.deepEqual(entries.map((p) => p.featureId), ["entrance-north", "entrance-south"]);
-  const finder = new AStarPathfinder(campus);
+  const finder = new RoutePlanner(campus);
   for (const mode of ["shortest", "accessible", "indoor", "stairs"])
     for (const [a, b] of [["b3/f4/room-401", "b20/f4/room-420"], ["b20/f4/room-420", "b3/f4/room-401"]]) {
       const route = finder.findPath(a, b, mode);
@@ -50,7 +50,7 @@ test("Building 3 has distinct Building 8/New East Gate-facing entrances and reac
 });
 
 test("Building 1 entrances face Building 2 and East Gate and connect to the campus network", () => {
-  const finder = new AStarPathfinder(campus);
+  const finder = new RoutePlanner(campus);
   const links=source.manifest.outdoor.links;
   assert.equal(links.find(l=>l.to==='b1/f1/entry-top-left').from,'b1-b2-door-left');
   assert.equal(links.find(l=>l.to==='b1/f1/entry-right').from,'b1-lobby-door');
@@ -83,7 +83,7 @@ test("Building 1 entrances face Building 2 and East Gate and connect to the camp
 });
 
 test("Building 5 uses an explicit external stair to its 2F Building 7-facing entrance near Building 3", () => {
-  const finder=new AStarPathfinder(campus),id='b5/f2/entrance-side';
+  const finder=new RoutePlanner(campus),id='b5/f2/entrance-side';
   const landing=source.manifest.outdoor.nodes.find(n=>n.id==='b5-2f-door');
   const [,,east,west]=source.overview.buildings.find(b=>b.id==='b5').polygon;
   const fraction=(east[0]-landing.position[0])/(east[0]-west[0]);
@@ -100,13 +100,13 @@ test("New East Gate supports both the Building 3 passageway and the outdoor rout
   const gate='campus/outdoor/new-east-gate',dest='b5/f2/entrance-side';
   const bypassClosed=structuredClone(campus);
   bypassClosed.navigation.edges.find(e=>e.from==='campus/outdoor/b3-b2-west'&&e.to==='campus/outdoor/b3-b2-mid').blocked=true;
-  const passage=new AStarPathfinder(bypassClosed).findPath(gate,dest);
+  const passage=new RoutePlanner(bypassClosed).findPath(gate,dest);
   assert.ok(passage);
   for(const id of ['b3/f1/entrance-south','b3/f1/entrance-north'])assert.ok(passage.pathNodes.some(n=>n.id===id));
   assert.equal(passage.pathNodes.filter(n=>n.buildingId==='b3').every(n=>n.floor===1),true);
   const passageClosed=structuredClone(campus);
   passageClosed.navigation.edges.find(e=>e.from==='campus/outdoor/b3-south'&&e.to==='b3/f1/entrance-south').blocked=true;
-  const bypass=new AStarPathfinder(passageClosed).findPath(gate,dest);
+  const bypass=new RoutePlanner(passageClosed).findPath(gate,dest);
   assert.ok(bypass.pathNodes.some(n=>n.id==='campus/outdoor/b3-b2-mid'));
   assert.ok(!bypass.pathNodes.some(n=>n.buildingId==='b3'));
   const third=source.floors.find(f=>f.buildingId==='b3'&&f.id==='f1');
@@ -116,7 +116,7 @@ test("New East Gate supports both the Building 3 passageway and the outdoor rout
 test("Outdoor costs and topology are independent of arbitrary indoor 3D origins and floor numbers", () => {
   const changed = structuredClone(source);
   for (const b of changed.buildings) { b.origin = [50000, 700, -30000]; b.rotation = 1.25; }
-  const route = (s) => new AStarPathfinder(compile(s)).findPath("b3/f1/room-103", "b20/f2/room-210");
+  const route = (s) => new RoutePlanner(compile(s)).findPath("b3/f1/room-103", "b20/f2/room-210");
   const a = route(source), b = route(changed);
   assert.deepEqual(a.pathNodes.map((n) => n.id), b.pathNodes.map((n) => n.id));
   assert.equal(a.totalDistance, b.totalDistance);
@@ -141,16 +141,16 @@ test("Outdoor authoring rejects shortcuts through buildings, false layer transfe
   for (const e of closed.manifest.outdoor.edges)
     if ((e.from === "b15-south-junction" && e.to === "b15-southwest") || (e.from === "west-gate" && e.to === "b12-ground-north")) e.blocked = true;
   assert.deepEqual(validate(closed), []);
-  const alternative = new AStarPathfinder(compile(closed)).findPath("b3/f1/room-103", "b20/f1/room-113");
+  const alternative = new RoutePlanner(compile(closed)).findPath("b3/f1/room-103", "b20/f1/room-113");
   assert.ok(alternative.steps.some(s => s.edgeType === "stairs"));
-  assert.equal(new AStarPathfinder(compile(closed)).findPath("b3/f1/room-103", "b20/f1/room-113", "accessible"), null);
+  assert.equal(new RoutePlanner(compile(closed)).findPath("b3/f1/room-103", "b20/f1/room-113", "accessible"), null);
 });
 
 test("Overview renders outdoor route segments while indoor plans keep their own coordinates", async () => {
   const { document, window } = parseHTML(await readFile(new URL("../index.html", import.meta.url), "utf8"));
   globalThis.document = document; globalThis.window = window;
   const map = new FloorMap(document.getElementById("map-canvas"), campus, source.overview);
-  const route = new AStarPathfinder(campus).findPath("b3/f1/room-103", "b20/f1/room-113");
+  const route = new RoutePlanner(campus).findPath("b3/f1/room-103", "b20/f1/room-113");
   map.setRoute(route); map.showOverview(true);
   assert.equal(document.querySelectorAll(".map-outdoor-path").length, source.manifest.outdoor.edges.length);
   assert.ok(document.querySelectorAll(".map-route").length > 0);

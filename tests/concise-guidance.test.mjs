@@ -6,13 +6,13 @@ import {readData} from '../scripts/read-data.mjs';
 import {compileCampus} from '../.checks/data/compile.js';
 import {validateSources} from '../.checks/data/validate.js';
 import {placeIndex} from '../.checks/data/places.js';
-import {AStarPathfinder} from '../.checks/pathfinding/AStar.js';
+import {RoutePlanner} from '../.checks/pathfinding/RoutePlanner.js';
 import {FloorMap} from '../.checks/ui/FloorMap.js';
 import {LocationState} from '../.checks/ui/LocationState.js';
 import {buildingCatalog} from '../.checks/data/places.js';
 import {connectedCampus} from './fixtures/connected-campus.mjs';
 import {surveyNotes} from './fixtures/survey-notes.mjs';
-const s=await readData(),data=compileCampus(s.manifest,s.buildings,s.floors),finder=new AStarPathfinder(data);
+const s=await readData(),data=compileCampus(s.manifest,s.buildings,s.floors),finder=new RoutePlanner(data);
 
 function minimumStairs(graph,start,allowInferred=true){
   const edges=graph.navigation.edges.filter(e=>!e.blocked&&e.access!=='staff'&&(allowInferred||e.verification==='verified'));
@@ -37,7 +37,7 @@ test('fewest-stair alternatives minimize stair segments independently of distanc
     assert.deepEqual(finder.findPath(start,'b23/f1/room-101','shortest',false,'fewest-stairs'),start==='b23/f1/room-101'?finder.findPath(start,start,'shortest',false):null);
   }
   const blocked=structuredClone(data);blocked.navigation.edges.filter(e=>e.to==='b5/f2/entrance-side').forEach(e=>e.blocked=true);
-  assert.equal(new AStarPathfinder(blocked).findPath('b5/f2/room-201','b23/f1/room-101','shortest',true,'fewest-stairs'),null);
+  assert.equal(new RoutePlanner(blocked).findPath('b5/f2/room-201','b23/f1/room-101','shortest',true,'fewest-stairs'),null);
 });
 
 test('different floor labels and stack origins share routing levels while physical floor counts remain unchanged',()=>{
@@ -46,7 +46,7 @@ test('different floor labels and stack origins share routing levels while physic
   const graph=compileCampus(source.manifest,source.buildings,source.floors);
   graph.navigation.nodes.push({id:'outside',name:'Outside',type:'outdoor',position:[0,0,0]});
   for(const [from,to]of [['a/lower/room','outside'],['outside','b/upper/room']])graph.navigation.edges.push({from,to,type:'stairs',isIndoor:false,isAccessible:false,routingCost:100,verification:'verified'});
-  const pf=new AStarPathfinder(graph);
+  const pf=new RoutePlanner(graph);
   for(const [a,b]of [['a/lower/room','b/upper/room'],['b/upper/room','a/lower/room']]){
     const route=pf.findPath(a,b);assert.ok(route.pathNodes.every(n=>n.id!=='outside'));
     assert.equal(route.floorChanges,1);assert.equal(route.verticalMovements.unmeasured,0);
@@ -89,14 +89,14 @@ test('straight outdoor runs compact only across edges without authored instructi
     edges:[['a','b'],['b','c'],['c','d'],['d','e']].map(([from,to])=>({from,to,type:'outdoor',distance:10,isIndoor:false,isAccessible:true,verification:'verified'})),
   }};
   for(const direction of [['a','e'],['e','a']]) {
-    const route=new AStarPathfinder(graph).findPath(...direction);
+    const route=new RoutePlanner(graph).findPath(...direction);
     assert.equal(route.steps.length,2);
     assert.equal(route.steps.at(-1).distance,40);
   }
   graph.navigation.edges[1].instruction='Keep to the north path';
   graph.navigation.edges[1].reverseInstruction='Return along the north path';
   for(const [a,b,instruction] of [['a','e','Keep to the north path'],['e','a','Return along the north path']]) {
-    const route=new AStarPathfinder(graph).findPath(a,b);
+    const route=new RoutePlanner(graph).findPath(a,b);
     const authored=route.steps.find(step=>step.instruction===instruction);
     assert.ok(authored);
     assert.equal(authored.distance,10,'the instruction retains its own segment distance');
@@ -122,7 +122,7 @@ test('measured corridor distances remain separate from stairs when instructions 
   const graph={campusName:'Measured',coordinateUnit:'meters',buildings:[{id:'test',floors:[{level:1,stackIndex:0,label:'1F'},{level:2,stackIndex:1,label:'2F'}]}],navigation:{
     nodes:[['a','A',1],['junction','通路の分岐',1],['stair','階段',2],['b','B',2]].map(([id,name,floor])=>({id,name,floor,buildingId:'test',type:'corridor',position:[0,0,0]})),
     edges:[['a','junction','walk',10],['junction','stair','stairs',3],['stair','b','walk',2]].map(([from,to,type,distance])=>({from,to,type,distance,isIndoor:true,isAccessible:type!=='stairs',verification:'verified'}))}};
-  const route=new AStarPathfinder(graph).findPath('a','b');
+  const route=new RoutePlanner(graph).findPath('a','b');
   assert.equal(route.steps.find(s=>s.edgeType==='stairs').distance,3);
   assert.equal(route.steps.reduce((n,s)=>n+s.distance,0),15);
 });

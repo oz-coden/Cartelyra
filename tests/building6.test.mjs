@@ -6,12 +6,12 @@ import { compileCampus } from "../.checks/data/compile.js";
 import { placeIndex, searchPlaces } from "../.checks/data/places.js";
 import { validateSources } from "../.checks/data/validate.js";
 import { bounds, pointInPolygon, pointInInterior } from "../.checks/data/geometry.js";
-import { AStarPathfinder } from "../.checks/pathfinding/AStar.js";
+import { RoutePlanner } from "../.checks/pathfinding/RoutePlanner.js";
 const source = await readData();
 const campus = compileCampus(source.manifest, source.buildings, source.floors);
 const floors = source.floors.filter((f) => f.buildingId === "b6");
 const places = placeIndex(campus).filter((p) => p.buildingId === "b6");
-const finder = new AStarPathfinder(campus);
+const finder = new RoutePlanner(campus);
 
 test("Building 6 omits the unconfirmed 1F right stair and keeps the 3F same-floor split", () => {
   const first = floors.find(f => f.level === 1);

@@ -11,10 +11,10 @@ import {buildingCatalog,placeIndex,searchPlaces} from '../.checks/data/places.js
 import {polygonOverlapArea,localToWorld,segmentIsWalkable} from '../.checks/data/geometry.js';
 import {LocationState} from '../.checks/ui/LocationState.js';
 import {FloorMap} from '../.checks/ui/FloorMap.js';
-import {AStarPathfinder} from '../.checks/pathfinding/AStar.js';
+import {RoutePlanner} from '../.checks/pathfinding/RoutePlanner.js';
 const s=await readData(),data=compileCampus(s.manifest,s.buildings,s.floors),ids=['b7','b8','b9','b10'];
 const floors=s.floors.filter(f=>ids.includes(f.buildingId)),places=placeIndex(data).filter(p=>ids.includes(p.buildingId));
-const finder=new AStarPathfinder(data),group=data.viewGroups.find(g=>g.id==='b7-b10');
+const finder=new RoutePlanner(data),group=data.viewGroups.find(g=>g.id==='b7-b10');
 const validate=s=>validateSources(s.manifest,s.buildings,s.floors,s.sources,s.overview);
 
 test('Buildings 7–10 preserve observed floor numbers and room identifiers with photo-priority identifiers and historical general-use labels',()=>{
@@ -105,7 +105,7 @@ test('same-level stairs between Buildings 7 and 10 remain explicit, directional 
     const a=`b7/f${level}/stairs-ten`,b=`b10/f${level}/stairs-seven`;
     const blocked=structuredClone(data);
     const bridge=blocked.navigation.edges.find(e=>e.from===`b7/f${level}/port-eight`);if(bridge)bridge.blocked=true;
-    const direct=new AStarPathfinder(blocked);
+    const direct=new RoutePlanner(blocked);
     const r=direct.findPath(a,b);assert.ok(r);assert.equal(r.floorChanges,0);assert.equal(r.verticalMovements.stairs,1);
     assert.equal(r.verticalMovements.unmeasured,1);assert.match(r.steps.at(-1).instruction,/10号館側へ/);
     assert.match(direct.findPath(b,a).steps.at(-1).instruction,/7号館側へ/);

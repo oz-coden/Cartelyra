@@ -4,12 +4,12 @@ import { readData } from '../scripts/read-data.mjs';
 import { compileCampus } from '../.checks/data/compile.js';
 import { validateSources } from '../.checks/data/validate.js';
 import { localToWorld, worldToLocal, pointInPolygon, segmentIsWalkable } from '../.checks/data/geometry.js';
-import { AStarPathfinder } from '../.checks/pathfinding/AStar.js';
+import { RoutePlanner } from '../.checks/pathfinding/RoutePlanner.js';
 
 const source = await readData();
 const validate = d => validateSources(d.manifest, d.buildings, d.floors, d.sources, d.overview);
 const campus = compileCampus(source.manifest, source.buildings, source.floors);
-const finder = new AStarPathfinder(campus);
+const finder = new RoutePlanner(campus);
 const fixtures = (nodes, edges) => ({ campusName: 'Test', buildings: [], navigation: { nodes: nodes.map(([id, x]) => ({ id, name: id, position: [x, 0, 0], floor: 1, type: 'corridor' })), edges: edges.map(e => ({ type: 'walk', isIndoor: true, isAccessible: true, verification: 'verified', ...e })) } });
 
 test('six photographed floors, 35 main rooms, 34 routable rooms; authoring data validates', () => {
@@ -106,20 +106,20 @@ test('shortest mode chooses 10m outdoor route over 10.8m indoor route', () => {
   const data = fixtures([['a',0],['b',5],['c',4],['d',10]], [
     { from:'a',to:'b',distance:5,type:'outdoor',isIndoor:false }, { from:'b',to:'d',distance:5,type:'outdoor',isIndoor:false },
     { from:'a',to:'c',distance:5.4 }, { from:'c',to:'d',distance:5.4 }
-  ]), f = new AStarPathfinder(data);
+  ]), f = new RoutePlanner(data);
   assert.equal(f.findPath('a','d').totalDistance, 10);
   assert.equal(f.findPath('a','d','indoor').totalDistance, 10.8);
 });
 
 test('explicit short edge lengths do not invalidate optimality through a heuristic', () => {
-  const f = new AStarPathfinder(fixtures([['a',0],['b',1000],['c',1]], [
+  const f = new RoutePlanner(fixtures([['a',0],['b',1000],['c',1]], [
     {from:'a',to:'c',distance:10}, {from:'a',to:'b',distance:1}, {from:'b',to:'c',distance:1}
   ]));
   assert.deepEqual(f.findPath('a','c').pathNodes.map(n => n.id), ['a','b','c']);
 });
 
 test('stair avoidance, verified-only, blocked and one-way constraints apply in both directions', () => {
-  const f = new AStarPathfinder(fixtures([['a',0],['b',1],['c',2]], [
+  const f = new RoutePlanner(fixtures([['a',0],['b',1],['c',2]], [
     {from:'a',to:'c',type:'stairs',isAccessible:false,distance:1},
     {from:'a',to:'b',type:'elevator',distance:2,verification:'inferred'}, {from:'b',to:'c',distance:2}
   ]));
@@ -127,7 +127,7 @@ test('stair avoidance, verified-only, blocked and one-way constraints apply in b
   assert.equal(f.findPath('a','c','accessible',false), null);
   assert.equal(f.findPath('a','c','shortest',false).totalDistance, 1);
   assert.equal(f.findPath('c','a','accessible').totalDistance, 4);
-  const oneway = new AStarPathfinder(fixtures([['a',0],['b',1],['c',2]], [
+  const oneway = new RoutePlanner(fixtures([['a',0],['b',1],['c',2]], [
     {from:'a',to:'b',bidirectional:false}, {from:'b',to:'c',blocked:true}
   ]));
   assert.ok(oneway.findPath('a','b')); assert.equal(oneway.findPath('b','a'), null); assert.equal(oneway.findPath('a','c'), null);
@@ -147,8 +147,8 @@ test('unknown endpoints, same-point routes and invalid edge data', () => {
   assert.equal(finder.findPath('missing','b3/f1/stair2'), null);
   const same = finder.findPath('b3/f1/stair2','b3/f1/stair2');
   assert.equal(same.pathNodes.length, 1); assert.equal(same.totalDistance, 0); assert.equal(same.floorChanges, 0);
-  assert.throws(() => new AStarPathfinder(fixtures([['a',0]], [{from:'a',to:'missing'}])), /Unknown edge endpoint/);
-  assert.throws(() => new AStarPathfinder(fixtures([['a',0],['b',1]], [{from:'a',to:'b',distance:-1}])), /Invalid edge distance/);
+  assert.throws(() => new RoutePlanner(fixtures([['a',0]], [{from:'a',to:'missing'}])), /Unknown edge endpoint/);
+  assert.throws(() => new RoutePlanner(fixtures([['a',0],['b',1]], [{from:'a',to:'b',distance:-1}])), /Invalid edge distance/);
 });
 
 test('all 34 routable rooms connect in all four modes; costs agree with independent Floyd–Warshall', () => {

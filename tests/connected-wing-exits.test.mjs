@@ -6,17 +6,17 @@ import {parseHTML} from 'linkedom';
 import {readData} from '../scripts/read-data.mjs';
 import {compileCampus} from '../.checks/data/compile.js';
 import {validateSources} from '../.checks/data/validate.js';
-import {AStarPathfinder} from '../.checks/pathfinding/AStar.js';
+import {RoutePlanner} from '../.checks/pathfinding/RoutePlanner.js';
 import {FloorMap} from '../.checks/ui/FloorMap.js';
 import {LocationState} from '../.checks/ui/LocationState.js';
 import {buildingCatalog,placeIndex,searchPlaces} from '../.checks/data/places.js';
 import {auditGeometry} from '../.checks/data/audit.js';
 const source=await readData(),compile=s=>compileCampus(s.manifest,s.buildings,s.floors),data=compile(source);
-const finder=new AStarPathfinder(data),out=id=>`campus/outdoor/${id}`;
+const finder=new RoutePlanner(data),out=id=>`campus/outdoor/${id}`;
 // Isolate the four wings' own exit constraints from the separate Building 1 EV detour.
 const directData=structuredClone(data);
 directData.navigation.edges=directData.navigation.edges.filter(e=>!(e.type==='bridge'&&[e.from,e.to].includes('b1/f3/port-eight')));
-const directFinder=new AStarPathfinder(directData);
+const directFinder=new RoutePlanner(directData);
 const validate=s=>validateSources(s.manifest,s.buildings,s.floors,s.sources,s.overview);
 
 test('the missing 2F 7/8 connection is an outdoor stair rather than an implicit roofed bridge',async()=>{
@@ -48,7 +48,7 @@ test('both lower floors use the same unnumbered intermediate landing with opposi
     assert.match(r.steps.find(s=>s.edgeType==='stairs').instruction,goingOut);assert.match(back.steps.find(s=>s.edgeType==='stairs').instruction,goingIn);
     assert.equal(directFinder.findPath(inside,landing,'accessible'),null);
     const closed=structuredClone(data);closed.navigation.edges.find(e=>e.to===inside.replace(/[^/]+$/,'entrance-south-landing')&&e.from===landing).blocked=true;
-    assert.ok(new AStarPathfinder(closed).findPath(inside,landing),'the other floor remains an explicit alternative');
+    assert.ok(new RoutePlanner(closed).findPath(inside,landing),'the other floor remains an explicit alternative');
   }
   for(let level=2;level<=6;level++){
     const b8=source.floors.find(f=>f.buildingId==='b8'&&f.level===level),b9=source.floors.find(f=>f.buildingId==='b9'&&f.level===level);
@@ -92,7 +92,7 @@ test('the Main Gate route uses the Building 1/31 gap and the tunnel never joins 
   const tunnel=source.manifest.outdoor.nodes.filter(n=>n.layer==='underground');assert.equal(tunnel.length,2);
   const mouth=finder.findPath(out('b1-b8-junction'),out('b8-tunnel-mouth'));assert.equal(mouth.verticalMovements.unmeasured,0);
   const closed=structuredClone(data);closed.navigation.edges.find(e=>e.from===out('b1-b8-junction')&&e.to===out('b8-tunnel-mouth')).blocked=true;
-  assert.equal(new AStarPathfinder(closed).findPath(out('b8-tunnel-b11-side'),out('main-gate')),null);
+  assert.equal(new RoutePlanner(closed).findPath(out('b8-tunnel-b11-side'),out('main-gate')),null);
   assert.ok(!source.manifest.outdoor.links.some(l=>l.to.startsWith('b11/')||l.to.startsWith('b31/')));
 });
 
@@ -135,12 +135,12 @@ test('EV-side stairs retain their constraints when the courtyard gains an explic
   }
   const closed=structuredClone(data);
   for(const e of closed.navigation.edges)if(e.from===out('b8-courtyard-door')&&e.to.startsWith('b8/'))e.blocked=true;
-  const outside=new AStarPathfinder(closed).findPath(court,out('main-gate'));assert.ok(outside);
+  const outside=new RoutePlanner(closed).findPath(court,out('main-gate'));assert.ok(outside);
   assert.ok(outside.pathNodes.every(n=>!n.buildingId));
   closed.navigation.edges.find(e=>e.from===court&&e.to===out('b8-courtyard-north')).blocked=true;
-  assert.ok(new AStarPathfinder(closed).findPath(court,out('main-gate')),'the new Building 10 doors provide an indoor detour');
+  assert.ok(new RoutePlanner(closed).findPath(court,out('main-gate')),'the new Building 10 doors provide an indoor detour');
   for(const e of closed.navigation.edges)if(e.from.startsWith('campus/outdoor/')&&/^b(?:7|10)\//.test(e.to))e.blocked=true;
-  assert.equal(new AStarPathfinder(closed).findPath(court,out('main-gate')),null);
+  assert.equal(new RoutePlanner(closed).findPath(court,out('main-gate')),null);
   const missing=structuredClone(source);missing.manifest.outdoor.links=missing.manifest.outdoor.links.filter(l=>l.from!=='b8-courtyard-door');
   assert.deepEqual(validate(missing),[],'the explicit north path keeps the courtyard connected without indoor links');
   missing.manifest.outdoor.edges=missing.manifest.outdoor.edges.filter(e=>e.from!=='b7-b10-courtyard');
@@ -233,10 +233,10 @@ test('7-21 and 8-20 use the courtyard shortcut in standard mode, with indoor and
     }
     const closed=structuredClone(data);
     closed.navigation.edges.find(e=>e.from===out('b7-b10-courtyard')&&e.to===out('b8-courtyard-north')).blocked=true;
-    const alternative=new AStarPathfinder(closed).findPath(a,b);assert.ok(alternative);
+    const alternative=new RoutePlanner(closed).findPath(a,b);assert.ok(alternative);
     assert.ok(!alternative.pathNodes.some(n=>n.id===out('b8-courtyard-north')));
     for(const edge of closed.navigation.edges.filter(e=>e.from.startsWith('campus/outdoor/')&&/^b(?:7|8|9|10)\//.test(e.to))) edge.blocked=true;
-    const inside=new AStarPathfinder(closed).findPath(a,b);assert.ok(inside.pathNodes.every(n=>n.buildingId));
+    const inside=new RoutePlanner(closed).findPath(a,b);assert.ok(inside.pathNodes.every(n=>n.buildingId));
     assert.equal(finder.findPath(a,b,'accessible'),null);
   }
 });
@@ -276,7 +276,7 @@ test('the Building 5-facing 2F door has one external stair and leaves the throug
   const through=finder.findPath(out('b3-front'),out('west-gate'));
   assert.ok(!through.pathNodes.some(n=>[out('b7-five-stair-foot'),out('b7-five-2f-door')].includes(n.id)));
   const closed=structuredClone(data);closed.navigation.edges.find(e=>e.from===out('b7-five-stair-foot')&&e.to===out('b7-five-2f-door')).blocked=true;
-  const pf=new AStarPathfinder(closed),alternative=pf.findPath('b7/f2/room-21',out('west-gate'));assert.ok(alternative);
+  const pf=new RoutePlanner(closed),alternative=pf.findPath('b7/f2/room-21',out('west-gate'));assert.ok(alternative);
   assert.ok(!alternative.pathNodes.some(n=>n.id==='b7/f2/entrance-five'));
   assert.deepEqual(pf.findPath(out('b3-front'),out('west-gate')).pathNodes,through.pathNodes);
 });
@@ -299,7 +299,7 @@ test('Building 10 2F courtyard doors use the east corridor and one outdoor stair
       assert.equal(r.floorChanges,0);assert.equal(directFinder.findPath(a,b,'accessible'),null);
     }
     const closed=structuredClone(data);closed.navigation.edges.find(e=>e.from===foot&&e.to===out(`b10-courtyard-${side}-door`)).blocked=true;
-    const r=new AStarPathfinder(closed).findPath(foot,inside);assert.ok(r);
+    const r=new RoutePlanner(closed).findPath(foot,inside);assert.ok(r);
     assert.ok(!r.pathNodes.some(n=>n.id===out(`b10-courtyard-${side}-door`)));
     assert.ok(r.verticalMovements.stairs>=1);
   }
@@ -321,6 +321,6 @@ test('Building 7 lower-right stairs are outside, enter 1F only and cannot bypass
     assert.equal(r.floorChanges,0);assert.equal(directFinder.findPath(a,b,'accessible'),null);
   }
   const closed=structuredClone(data);closed.navigation.edges.find(e=>e.from===foot&&e.to===out('b7-courtyard-door')).blocked=true;
-  const r=new AStarPathfinder(closed).findPath(foot,inside);assert.ok(r);
+  const r=new RoutePlanner(closed).findPath(foot,inside);assert.ok(r);
   assert.ok(!r.pathNodes.some(n=>n.id===out('b7-courtyard-door')),'alternatives must enter through another registered door');
 });

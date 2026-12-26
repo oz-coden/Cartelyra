@@ -4,7 +4,7 @@ import { readData } from "../scripts/read-data.mjs";
 import { compileCampus } from "../.checks/data/compile.js";
 import { placeIndex, searchPlaces } from "../.checks/data/places.js";
 import { validateSources } from "../.checks/data/validate.js";
-import { AStarPathfinder } from "../.checks/pathfinding/AStar.js";
+import { RoutePlanner } from "../.checks/pathfinding/RoutePlanner.js";
 
 const source = await readData();
 const campus = compileCampus(source.manifest, source.buildings, source.floors);
@@ -52,7 +52,7 @@ test("Building 20 searches generic room names and connects registered buildings 
   for (const [name, id] of [["受付・事務室", "20-101"], ["倉庫1A", "20-114"], ["計算機科学準備室1", "20-414"], ["計算機科学準備室3", "20-425"]])
     assert.equal(searchPlaces(places, `20号館 ${name}`)[0].id, id);
   assert.ok(searchPlaces(places, "20号館 1F 多目的").some((p) => p.id === "b20/f1/feature/wc-a"));
-  const finder = new AStarPathfinder(campus);
+  const finder = new RoutePlanner(campus);
   for (const place of places.filter((p) => p.buildingId === "b20")) {
     assert.ok(place.nodeId, place.id);
     assert.ok(finder.findPath("b3/f1/room-103", place.nodeId));
@@ -63,7 +63,7 @@ test("Building 20 searches generic room names and connects registered buildings 
 
 
 test("Building 20 entrances connect all corridor-side destinations in every route mode", () => {
-  const finder = new AStarPathfinder(campus);
+  const finder = new RoutePlanner(campus);
   const local = places.filter((p) => p.buildingId === "b20");
   const entries = local.filter((p) => p.kind === "entrance");
   assert.equal(entries.length, 3);
@@ -90,7 +90,7 @@ test("Building 20 entrances connect all corridor-side destinations in every rout
 });
 
 test("Inner rooms end at an explicit front room without traversing its interior", () => {
-  const finder = new AStarPathfinder(campus);
+  const finder = new RoutePlanner(campus);
   for (const place of places.filter((p) => p.buildingId === "b20" && p.approachRoomId)) {
     const front = places.find((p) => p.id === place.approachRoomId);
     assert.equal(place.nodeId, front.nodeId);

@@ -5,7 +5,7 @@ import { readData } from "../scripts/read-data.mjs";
 import { compileCampus } from "../.checks/data/compile.js";
 import { placeIndex, searchPlaces, placeRouteNotice } from "../.checks/data/places.js";
 import { validateSources } from "../.checks/data/validate.js";
-import { AStarPathfinder } from "../.checks/pathfinding/AStar.js";
+import { RoutePlanner } from "../.checks/pathfinding/RoutePlanner.js";
 import { pointInInterior, bounds, segmentIsWalkable } from "../.checks/data/geometry.js";
 
 const source = await readData();
@@ -13,7 +13,7 @@ const campus = compileCampus(source.manifest, source.buildings, source.floors);
 const building = campus.buildings.find((b) => b.id === "b1");
 const floors = source.floors.filter((f) => f.buildingId === "b1");
 const places = placeIndex(campus).filter((p) => p.buildingId === "b1");
-const finder = new AStarPathfinder(campus);
+const finder = new RoutePlanner(campus);
 
 test("Building 1 preserves nine floor layouts, occupied centres and corrected labels", () => {
   assert.deepEqual(validateSources(source.manifest, source.buildings, source.floors, source.sources, source.overview), []);

@@ -10,7 +10,7 @@ import {
   placeRouteNotice,
 } from "./data/places";
 import type { CampusData, Place, RouteFilterType, RouteResult } from "./types/campus";
-import { AStarPathfinder } from "./pathfinding/AStar";
+import { RoutePlanner } from "./pathfinding/RoutePlanner";
 import { ThemeManager } from "./ui/ThemeManager";
 import { SearchPanel } from "./ui/SearchPanel";
 import { MobileRoutePanel } from "./ui/MobileRoutePanel";
@@ -45,7 +45,7 @@ export class CartelyraApp {
   private mobileRoutePanel: MobileRoutePanel;
   private floors = new FloorControl(this.display3D);
   private guide = new StepGuide();
-  private pathfinder: AStarPathfinder;
+  private pathfinder: RoutePlanner;
   private map: FloorMap;
   private popover: SelectionPopover;
   private view: View = "campus";
@@ -59,8 +59,8 @@ export class CartelyraApp {
     this.location = new LocationState(buildingCatalog(data, overview), data.viewGroups);
     this.search = new SearchPanel(this.places, this.selection);
     this.mobileRoutePanel = new MobileRoutePanel(this.search);
-    this.pathfinder = new AStarPathfinder(data);
-    this.map = new FloorMap(document.getElementById("map-canvas")!, data, overview);
+    this.pathfinder = new RoutePlanner(data);
+    this.map = new FloorMap(document.getElementById("map-canvas")!, data, overview, this.places);
     this.popover = new SelectionPopover(document.getElementById("room-tooltip")!, document.getElementById("map-stage")!,
       () => document.getElementById(this.view === "3d" ? "canvas-container" : "map-canvas")!,
       () => {

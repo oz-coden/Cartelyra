@@ -9,10 +9,10 @@ import {validateSources} from '../.checks/data/validate.js';
 import {auditGeometry,auditConnections} from '../.checks/data/audit.js';
 import {buildingCatalog,placeIndex,searchPlaces} from '../.checks/data/places.js';
 import {FloorMap} from '../.checks/ui/FloorMap.js';
-import {AStarPathfinder} from '../.checks/pathfinding/AStar.js';
+import {RoutePlanner} from '../.checks/pathfinding/RoutePlanner.js';
 const source=await readData(), data=compileCampus(source.manifest,source.buildings,source.floors);
 const floors=source.floors.filter(f=>f.buildingId==='b17'),building=data.buildings.find(b=>b.id==='b17');
-const places=placeIndex(data).filter(p=>p.buildingId==='b17'),finder=new AStarPathfinder(data);
+const places=placeIndex(data).filter(p=>p.buildingId==='b17'),finder=new RoutePlanner(data);
 const validate=(s=source)=>validateSources(s.manifest,s.buildings,s.floors,s.sources,s.overview);
 
 test('Building 17 preserves all five floors, 154 areas and the lettered pool facilities',()=>{
@@ -82,7 +82,7 @@ test('the two Building 19-facing entrances reach the campus independently while 
     const isolated=structuredClone(data);
     for(const other of links.filter(l=>l!==link))
       isolated.navigation.edges.find(e=>e.to===other.to&&e.from===`campus/outdoor/${other.from}`).blocked=true;
-    const active=new AStarPathfinder(isolated);
+    const active=new RoutePlanner(isolated);
     for(const mode of ['shortest','accessible','indoor','stairs']){
       for(const target of ['campus/outdoor/west-gate','campus/outdoor/east-gate','campus/outdoor/new-east-gate','b3/f1/room-103','b20/f1/room-113']){
         for(const [a,b] of [['b17/f1/room-109',target],[target,'b17/f1/room-109']]){

@@ -16,7 +16,7 @@ import { FloorMap } from "../.checks/ui/FloorMap.js";
 import { SearchPanel } from "../.checks/ui/SearchPanel.js";
 import { StepGuide } from "../.checks/ui/StepGuide.js";
 import { ThemeManager } from "../.checks/ui/ThemeManager.js";
-import { AStarPathfinder } from "../.checks/pathfinding/AStar.js";
+import { RoutePlanner } from "../.checks/pathfinding/RoutePlanner.js";
 
 const source = await readData(),
   campus = compileCampus(source.manifest, source.buildings, source.floors),
@@ -67,7 +67,7 @@ test("17 WCs and AED have explicit provisional connections; every linked place i
   assert.equal(b3Places.filter((p) => p.kind === "restroom").length, 17);
   assert.equal(b3Places.filter((p) => p.kind === "aed").length, 1);
   assert.equal(new Set(places.map((p) => p.id)).size, places.length);
-  const finder = new AStarPathfinder(campus);
+  const finder = new RoutePlanner(campus);
   for (const mode of ["shortest", "accessible", "indoor", "stairs"])
     for (const place of b3Places.filter((p) => p.nodeId)) {
       assert.ok(
@@ -142,7 +142,7 @@ test("campus connections compile and route between buildings; steps retain build
   ];
   assert.deepEqual(validate(d), []);
   const data = compileCampus(d.manifest, d.buildings, d.floors),
-    result = new AStarPathfinder(data).findPath(
+    result = new RoutePlanner(data).findPath(
       "b3/f1/room-103",
       "b99/f2/wc-w-entrance",
     );
@@ -168,7 +168,7 @@ test("facility reference errors are detected; closures do not invalidate structu
   wc.entrance = "wc-w-entrance";
   floor.navigation.edges.find((e) => e.from === wc.entrance).blocked = true;
   assert.deepEqual(validate(d), []);
-  const finder = new AStarPathfinder(
+  const finder = new RoutePlanner(
     compileCampus(d.manifest, d.buildings, d.floors),
   );
   assert.equal(finder.findPath("b3/f1/room-103", "b3/f1/wc-w-entrance"), null);
@@ -198,7 +198,7 @@ test("SVG exposes WCs and all buildings to keyboard selection, with an honest em
   assert.equal(chosen.kind, "restroom");
   map.selectPlace(chosen.id);
   assert.ok(wc.classList.contains("selected"));
-  const finder = new AStarPathfinder(campus);
+  const finder = new RoutePlanner(campus);
   map.setRoute(finder.findPath("b3/f1/room-103", chosen.nodeId));
   assert.equal(document.querySelector('[data-place="b3/f1/feature/wc-w"]'), wc);
   assert.ok(document.querySelectorAll(".map-route").length > 0);
@@ -235,7 +235,7 @@ test("equal floor numbers in another building cannot leak route markers into an 
     data.buildings[0].floors.find((f) => f.level === 1),
   );
   map.setRoute(
-    new AStarPathfinder(data).findPath(
+    new RoutePlanner(data).findPath(
       "b99/f1/room-103",
       "b99/f1/wc-m-entrance",
     ),
@@ -277,7 +277,7 @@ test("floor controls list only the selected building and do not invent a ground 
 test("WC search supports keyboard choice, route results, editing and pick-mode reset", () => {
   const { document, window } = dom(),
     panel = new SearchPanel(places),
-    finder = new AStarPathfinder(campus);
+    finder = new RoutePlanner(campus);
   panel.setContext("b3", 1);
   let mode,
     result,
@@ -406,4 +406,19 @@ test("step instructions render as text in keyboard-operable buttons; theme survi
   assert.doesNotThrow(() => theme.toggleTheme());
   assert.equal(theme.getIsDark(), true);
   delete globalThis.localStorage;
+});
+
+test("IME conversion keys do not commit a search suggestion", () => {
+  const { document, window } = dom();
+  new SearchPanel(places);
+  const input = document.getElementById("input-dest");
+  input.value = "トイレ";
+  input.dispatchEvent(new window.Event("input"));
+  const event = new window.Event("keydown", { bubbles: true, cancelable: true });
+  Object.assign(event, { key: "Enter", isComposing: true });
+  input.dispatchEvent(event);
+  assert.equal(input.value, "トイレ");
+  assert.equal(input.getAttribute("aria-expanded"), "true");
+  key(window, input, "Enter");
+  assert.equal(input.getAttribute("aria-expanded"), "false");
 });

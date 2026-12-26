@@ -9,10 +9,10 @@ import {validateSources} from '../.checks/data/validate.js';
 import {auditGeometry,auditConnections} from '../.checks/data/audit.js';
 import {buildingCatalog,placeIndex,searchPlaces,placeRouteNotice} from '../.checks/data/places.js';
 import {FloorMap} from '../.checks/ui/FloorMap.js';
-import {AStarPathfinder} from '../.checks/pathfinding/AStar.js';
+import {RoutePlanner} from '../.checks/pathfinding/RoutePlanner.js';
 const source=await readData(),data=compileCampus(source.manifest,source.buildings,source.floors);
 const building=data.buildings.find(b=>b.id==='b23'),floors=source.floors.filter(f=>f.buildingId==='b23');
-const places=placeIndex(data).filter(p=>p.buildingId==='b23'),finder=new AStarPathfinder(data);
+const places=placeIndex(data).filter(p=>p.buildingId==='b23'),finder=new RoutePlanner(data);
 const levels=[-2,-1,1,2,3,4,5,6,7,8];
 
 test('Building 23 retains ten floor plans, numbered small rooms and only the observed identifiers',()=>{

@@ -6,8 +6,8 @@ import {validateSources} from '../.checks/data/validate.js';
 import {minimumFloorChanges} from '../.checks/data/audit.js';
 import {pointInInterior} from '../.checks/data/geometry.js';
 import {placeIndex,searchPlaces} from '../.checks/data/places.js';
-import {AStarPathfinder} from '../.checks/pathfinding/AStar.js';
-const s=await readData(),data=compileCampus(s.manifest,s.buildings,s.floors),finder=new AStarPathfinder(data),places=placeIndex(data),out=id=>'campus/outdoor/'+id;
+import {RoutePlanner} from '../.checks/pathfinding/RoutePlanner.js';
+const s=await readData(),data=compileCampus(s.manifest,s.buildings,s.floors),finder=new RoutePlanner(data),places=placeIndex(data),out=id=>'campus/outdoor/'+id;
 const b15=s.buildings.find(b=>b.id==='b15'),floors=s.floors.filter(f=>f.buildingId==='b15');
 const modes=['shortest','accessible','indoor','stairs'];
 
@@ -84,10 +84,10 @@ test('Building 12 has two stair approaches to the same provisional landing witho
   }
   const cross=finder.findPath(out('b12-ground-junction'),out('bridge-b12-entry-stairs'));assert.ok(cross);
   const isolated=structuredClone(data);for(const e of isolated.navigation.edges)if(['stairs','ramp','elevator'].includes(e.type)&&!e.from.startsWith('b')&&![e.from,e.to].includes(out('b12-entry-landing')))e.blocked=true;
-  assert.equal(new AStarPathfinder(isolated).findPath(out('b12-ground-junction'),out('bridge-b12-entry-stairs')).verticalMovements.stairs,2);
+  assert.equal(new RoutePlanner(isolated).findPath(out('b12-ground-junction'),out('bridge-b12-entry-stairs')).verticalMovements.stairs,2);
   const closed=structuredClone(data);for(const e of closed.navigation.edges)if(e.type==='stairs'&&[e.from,e.to].includes(out('b12-entry-landing')))e.blocked=true;
   closed.navigation.edges.find(e=>e.from===out('b12-west-door')&&e.to==='b12/f1/entrance-west').blocked=true;
-  const pf=new AStarPathfinder(closed);assert.equal(pf.findPath(out('west-gate'),entry),null);
+  const pf=new RoutePlanner(closed);assert.equal(pf.findPath(out('west-gate'),entry),null);
   for(const mode of modes){
     const before=finder.findPath(out('west-gate'),'b15/f2/entrance',mode),after=pf.findPath(out('west-gate'),'b15/f2/entrance',mode);assert.ok(after);
     assert.deepEqual(after.pathNodes.map(n=>n.id),before.pathNodes.map(n=>n.id));
@@ -95,7 +95,7 @@ test('Building 12 has two stair approaches to the same provisional landing witho
   const normal=finder.findPath(out('bridge-b12-east-junction'),'b15/f2/entrance');assert.ok(!normal.pathNodes.some(n=>n.id===out('b12-entry-landing')));
   const fallback=structuredClone(data);fallback.navigation.edges.find(e=>e.from===out('bridge-b12-top')&&e.to===out('bridge-b12-foot')).blocked=true;
   // The tentative two-stair landing remains usable when its approach is explicitly requested.
-  assert.ok(new AStarPathfinder(fallback).findPath(out('bridge-b12-entry-stairs'),out('b12-ground-junction')));
+  assert.ok(new RoutePlanner(fallback).findPath(out('bridge-b12-entry-stairs'),out('b12-ground-junction')));
 });
 
 test('Building 12 uses its two large 1F areas for circulation and a stair-backed west entrance near Building 19',()=>{

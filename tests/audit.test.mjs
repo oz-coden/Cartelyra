@@ -122,7 +122,7 @@ test('cross-building coverage distinguishes missing endpoints, one-way topology 
 
 test('all cross-building room pairs expose only the declared pending approaches and building components',async()=>{
   const {auditCampusCoverage,minimumFloorChanges}=await import('../.checks/data/audit.js');
-  const {AStarPathfinder}=await import('../.checks/pathfinding/AStar.js');
+  const {RoutePlanner}=await import('../.checks/pathfinding/RoutePlanner.js');
   const s=await readData(),data=compileCampus(s.manifest,s.buildings,s.floors),rooms=placeIndex(data).filter(p=>p.kind==='room');
   const network=p=>p.buildingId==='b6'?'b6':p.buildingId==='b17'&&p.floorLevel>1?'b17-upper':'outdoor';
   const report=auditCampusCoverage(data);
@@ -139,7 +139,7 @@ test('all cross-building room pairs expose only the declared pending approaches 
     assert.equal(group.reachablePairs,reachable,`${group.fromBuildingId} -> ${group.toBuildingId}`);
     assert.equal(group.missingEndpointPairs,missing);assert.equal(group.disconnectedPairs,disconnected);
   }
-  const finder=new AStarPathfinder(data),representatives=['b1/f1/room-104','b3/f1/room-103','b5/f2/room-201',
+  const finder=new RoutePlanner(data),representatives=['b1/f1/room-104','b3/f1/room-103','b5/f2/room-201',
     'b6/f1/entry-left','b17/f1/hall-1','b17/f2/hall-1','b19/f1/room-101','b23/f1/room-101','b20/f1/entrance-right'];
   for(const mode of ['shortest','accessible','indoor','stairs']){
     const r=auditCampusCoverage(data,mode);

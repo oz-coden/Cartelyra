@@ -41,6 +41,13 @@ export class RoutePolicy {
   }
   private alignedLevel(node: NavNode) { return this.alignedLevels.get(`${node.buildingId}/${node.floor}`) ?? this.indices.get(`${node.buildingId}/${node.floor}`); }
   domain(node: NavNode) { return node.buildingId ? this.domains.get(node.buildingId) ?? node.buildingId : undefined; }
+  // Only the destination building affects access penalties. A different wing in the
+  // same group also needs its aligned level to price vertical backtracking.
+  searchKey(start: NavNode, goal: NavNode, filter: RouteFilterType, inferred: boolean, objective: RouteObjective) {
+    const betweenWings = start.buildingId !== goal.buildingId && this.domain(start) === this.domain(goal);
+    return JSON.stringify([start.id, filter, inferred, objective, goal.buildingId,
+      betweenWings ? this.alignedLevel(goal) : null]);
+  }
   traversal(edge: NavEdge, a: NavNode, b: NavNode): Traversal {
     const length = this.schematic
       ? edge.routingCost ?? edge.distance ?? 1

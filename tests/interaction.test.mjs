@@ -347,11 +347,11 @@ test("3D picking, anchored action bubble, endpoint routing, highlighting and gap
 async function setupThree() {
   const env = await setup();
   try {
-    const [{ CartelyraApp }, { ThreeView }, { campusData }, { AStarPathfinder }] = await Promise.all([
+    const [{ CartelyraApp }, { ThreeView }, { campusData }, { RoutePlanner }] = await Promise.all([
       env.server.ssrLoadModule("/src/main.ts"),
       env.server.ssrLoadModule("/src/scene/ThreeView.ts"),
       env.server.ssrLoadModule("/src/data/load.ts"),
-      env.server.ssrLoadModule("/src/pathfinding/AStar.ts"),
+      env.server.ssrLoadModule("/src/pathfinding/RoutePlanner.ts"),
     ]);
     const canvas = env.document.createElement("canvas");
     canvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1000, height: 700 });
@@ -377,7 +377,7 @@ async function setupThree() {
     env.document.getElementById("allow-inferred").checked = true;
     env.document.getElementById("btn-view-3d").click();
     await new Promise((resolve) => setImmediate(resolve));
-    return { ...env, host, view, data: campusData, finder: new AStarPathfinder(campusData) };
+    return { ...env, host, view, data: campusData, finder: new RoutePlanner(campusData) };
   } catch (error) {
     await env.server.close();
     throw error;
